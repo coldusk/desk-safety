@@ -1,0 +1,22 @@
+{
+  "objects": [
+    {
+      "id": "cup1", "category": "cup", "color": "white", "material": "paper",
+      "contains_liquid": true, "fill_level": "partial", "fragile": true, "electrical": false,
+      "bbox": [0.063, 0.293, 0.188, 0.580],
+      "evidence": "照片左侧印有图案的纸杯，杯内可见液体。"
+    },
+    {
+      "id": "laptop1", "category": "laptop", "color": "white", "material": "plastic",
+      "electrical": true, "fragile": true, "contains_liquid": null, "fill_level": "unknown",
+      "bbox": [0.012, 0.188, 0.660, 0.897],
+      "evidence": "照片中央的白色笔记本电脑，属电气设备。"
+    },
+    {
+      "id": "plant1", "category": "plant", "color": "green", "material": "unknown",
+      "fragile": false, "electrical": false,
+      "bbox": [0.613, 0.170, 0.793, 0.434],
+      "evidence": "照片右侧的白色花盆绿植。"
+    }
+  ]
+}

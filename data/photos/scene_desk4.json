@@ -1,0 +1,69 @@
+{
+  "objects": [
+    {
+      "id": "cup1",
+      "category": "cup",
+      "color": "white",
+      "material": "ceramic",
+      "contains_liquid": null,
+      "fill_level": "unknown",
+      "fragile": true,
+      "electrical": false,
+      "sharp": false,
+      "bbox": [0.09, 0.55, 0.35, 0.92],
+      "evidence": "桌面左下方白色带盖搪瓷/陶瓷杯，杯盖闭合，内部液体状态不可见"
+    },
+    {
+      "id": "power_strip1",
+      "category": "power_strip",
+      "color": "white",
+      "material": "plastic",
+      "contains_liquid": false,
+      "fill_level": "empty",
+      "fragile": false,
+      "electrical": true,
+      "sharp": false,
+      "bbox": [0.02, 0.37, 0.20, 0.50],
+      "evidence": "桌面左侧白色插线板，带蓝色通电指示灯与插头"
+    },
+    {
+      "id": "laptop1",
+      "category": "laptop",
+      "color": "black",
+      "material": "plastic",
+      "contains_liquid": false,
+      "fill_level": "empty",
+      "fragile": false,
+      "electrical": true,
+      "sharp": false,
+      "bbox": [0.65, 0.36, 1.0, 0.70],
+      "evidence": "桌面右侧黑色笔记本电脑放在红色支架上，连有电源/数据线"
+    },
+    {
+      "id": "keyboard1",
+      "category": "keyboard",
+      "color": "white",
+      "material": "plastic",
+      "contains_liquid": false,
+      "fill_level": "empty",
+      "fragile": false,
+      "electrical": true,
+      "sharp": false,
+      "bbox": [0.38, 0.65, 1.0, 0.98],
+      "evidence": "桌面右下方白色机械键盘"
+    },
+    {
+      "id": "monitor1",
+      "category": "monitor",
+      "color": "black",
+      "material": "plastic",
+      "contains_liquid": false,
+      "fill_level": "empty",
+      "fragile": true,
+      "electrical": true,
+      "sharp": false,
+      "bbox": [0.16, 0.0, 1.0, 0.36],
+      "evidence": "桌面上方通电亮屏显示器"
+    }
+  ]
+}

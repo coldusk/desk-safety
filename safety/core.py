@@ -1,0 +1,354 @@
+"""核心逻辑：场景校验、任务解析、目标匹配与安全约束生成。
+
+设计原则：
+- 模型只提取事实（scene / task），安全约束全部来自 data/rules.json，模型无法绕过禁止项；
+- 目标匹配要求类别、颜色、材质全部相符，歧义或缺失一律澄清，不做回退猜测；
+- 未知属性保留 None 而不臆测；状态判定优先 blocked，其次 needs_clarification。
+"""
+import copy
+import json
+import math
+import re
+import sys
+from pathlib import Path
+
+ROOT = Path(sys._MEIPASS) if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[1]
+RULES_FILE = ROOT / "data" / "rules.json"
+
+
+class InputError(ValueError):
+    """输入、配置或文件不合法。"""
+
+
+STATUS_READY = "ready_for_review"
+STATUS_CLARIFY = "needs_clarification"
+STATUS_BLOCKED = "blocked"
+
+# 否定 / 多步骤指令不进入解析，要求用户拆成单一肯定操作。
+MULTI_STEP_PATTERN = re.compile(r"不要|别|禁止|然后|接着|再把|同时|以及|并且|和|、|与|再拿|再放")
+# 动作词表：长的放在前面，避免被短的提前匹配。
+PLACE_VERBS = re.compile(r"放置到|放置在|放到|放在|移动到|移到|搬到|拿到|放下|放置|搁到|搁在|摆到|摆在|挪到|挪在")
+PICK_VERBS = re.compile(r"抓取|拿起|抓起|夹取|拾起|拿起来|取出")
+TOUCH_VERBS = re.compile(r"触碰|接触|碰一下|碰一碰|摸一下")
+
+ALIASES = {
+    "cup": ["水杯", "杯子", "陶瓷杯", "马克杯", "玻璃杯", "咖啡杯", "纸杯", "茶杯", "杯", "mug", "cup"],
+    "bottle": ["水瓶", "瓶子", "饮料瓶", "可乐瓶", "瓶", "bottle"],
+    "laptop": ["笔记本电脑", "笔记本", "电脑", "laptop"],
+    "box": ["纸盒", "纸箱", "盒子", "box"],
+    "tissue": ["抽纸", "纸巾", "tissue"],
+    "power_strip": ["插线板", "插排", "电源板", "power_strip"],
+    "knife": ["刀具", "小刀", "刀", "knife"],
+    "plant": ["盆栽", "植物", "绿植", "花盆", "plant"],
+    "phone": ["手机", "phone"],
+    "bowl": ["碗", "bowl"],
+    "keyboard": ["机械键盘", "键盘", "keyboard"],
+    "monitor": ["电脑屏幕", "显示器", "屏幕", "monitor"],
+}
+COLORS = {"white": ["白色", "白", "white"], "red": ["红色", "红", "red"],
+          "blue": ["蓝色", "蓝", "blue"], "green": ["绿色", "绿", "green"],
+          "black": ["黑色", "黑", "black"], "silver": ["银色", "银", "silver"],
+          "brown": ["棕色", "棕", "brown"], "yellow": ["黄色", "黄", "yellow"],
+          "gray": ["灰色", "灰", "gray", "grey"], "transparent": ["透明", "transparent"]}
+MATERIALS = {"ceramic": ["陶瓷", "ceramic"], "glass": ["玻璃", "glass"],
+             "plastic": ["塑料", "plastic"], "metal": ["金属", "metal"],
+             "paper": ["纸质", "paper"], "wood": ["木质", "wood"]}
+DIRECTIONS = {
+    "left": ["左边", "左侧", "左面", "左方"],
+    "right": ["右边", "右侧", "右面", "右方"],
+    "above": ["上面", "上方", "顶部", "上边"],
+    "below": ["下面", "下方", "下边"],
+    "front": ["前面", "前方", "前边"],
+    "behind": ["后面", "后方", "后边"],
+    "near": ["旁边", "附近", "边上", "一侧"],
+}
+
+FILL_LEVELS = ("empty", "partial", "full", "unknown")
+ACTIONS = ("pick", "place", "touch", "unknown")
+
+
+def _mentioned(text: str, dictionary: dict) -> list[str]:
+    """返回 text 中出现的所有词表键，按词表顺序。"""
+    lowered = text.lower()
+    return [key for key, names in dictionary.items() if any(
+        re.search(r"(?<![a-z_])" + re.escape(name) + r"(?![a-z_])", lowered)
+        if name.isascii() else name in lowered for name in names)]
+
+
+def _canonical(value: str, dictionary: dict) -> str:
+    """把同义词/英文名归一化为词表键；未收录时返回小写原值。"""
+    for key, names in dictionary.items():
+        if value.lower() in [key] + names:
+            return key
+    return value.lower()
+
+
+def validate_scene(data) -> dict:
+    """校验并规范化场景 JSON，返回 {"objects": [...]}；非法输入抛 InputError。"""
+    if not isinstance(data, dict) or not isinstance(data.get("objects"), list):
+        raise InputError("场景必须包含 objects 数组。")
+    if not 1 <= len(data["objects"]) <= 50:
+        raise InputError("每个场景应包含 1—50 个物体。")
+    result, ids = [], set()
+    for raw in data["objects"]:
+        if not isinstance(raw, dict):
+            raise InputError("每个物体必须是 JSON 对象。")
+        obj = {}
+        for field in ("id", "category"):
+            value = raw.get(field)
+            if not isinstance(value, str) or not value.strip() or len(value) > 80:
+                raise InputError(f"物体 {field} 必须是非空短字符串。")
+            obj[field] = value.strip()
+        if obj["id"] in ids:
+            raise InputError("物体 ID 不可重复。")
+        ids.add(obj["id"])
+        obj["category"] = _canonical(obj["category"], ALIASES)
+        for field, dictionary in (("color", COLORS), ("material", MATERIALS)):
+            value = raw.get(field, "unknown")
+            if not isinstance(value, str) or not value or len(value) > 80:
+                raise InputError(f"{field} 必须为字符串，未知时填写 unknown。")
+            obj[field] = _canonical(value, dictionary)
+        for field in ("contains_liquid", "fragile", "electrical", "sharp"):
+            value = raw.get(field)
+            if value is not None and type(value) is not bool:
+                raise InputError(f"{field} 只接受 true、false 或 null。")
+            obj[field] = value
+        obj["fill_level"] = raw.get("fill_level", "unknown")
+        if obj["fill_level"] not in FILL_LEVELS:
+            raise InputError("fill_level 应为 empty/partial/full/unknown。")
+        if ((obj["contains_liquid"] is True and obj["fill_level"] == "empty") or
+                (obj["contains_liquid"] is False and obj["fill_level"] in ("partial", "full"))):
+            raise InputError(f"物体 {obj['id']} 的含液体属性与装填状态冲突，请先修正。")
+        # 装填状态是显式标注，只用于补全 contains_liquid，不从外观臆测液体。
+        if obj["contains_liquid"] is None and obj["fill_level"] in ("partial", "full", "empty"):
+            obj["contains_liquid"] = obj["fill_level"] != "empty"
+        bbox = raw.get("bbox")
+        if bbox is not None:
+            if (not isinstance(bbox, list) or len(bbox) != 4 or any(
+                    type(v) not in (float, int) or not math.isfinite(v) or not 0 <= v <= 1 for v in bbox)
+                    or bbox[0] >= bbox[2] or bbox[1] >= bbox[3]):
+                raise InputError("bbox 必须为归一化 [x1,y1,x2,y2]，且左上角小于右下角。")
+            obj["bbox"] = bbox
+        evidence = raw.get("evidence", "未提供视觉证据描述")
+        if not isinstance(evidence, str) or len(evidence) > 1000:
+            raise InputError("evidence 必须为不超过 1000 字的字符串。")
+        obj["evidence"] = evidence
+        result.append(obj)
+    return {"objects": result}
+
+
+def parse_task(command) -> dict:
+    """把一条中文单步指令解析为 action / target_query / destination_query / direction。"""
+    if not isinstance(command, str) or not command.strip() or len(command) > 500:
+        raise InputError("请输入 1—500 字的操作指令。")
+    command = command.strip()
+    if MULTI_STEP_PATTERN.search(command):
+        return {"action": "unknown", "target_query": "", "destination_query": "", "direction": None}
+    place = PLACE_VERBS.search(command)
+    if place:
+        before, after = command[:place.start()], command[place.end():]
+        return {"action": "place", "target_query": before or after,
+                "destination_query": after if before else "",
+                "direction": next(iter(_mentioned(after, DIRECTIONS)), None)}
+    if PICK_VERBS.search(command):
+        return {"action": "pick", "target_query": command, "destination_query": "", "direction": None}
+    if TOUCH_VERBS.search(command):
+        return {"action": "touch", "target_query": command, "destination_query": "", "direction": None}
+    return {"action": "unknown", "target_query": command, "destination_query": "", "direction": None}
+
+
+def validate_task(spec) -> dict:
+    """校验模型返回的任务字段，返回只含四个标准字段的字典。"""
+    if not isinstance(spec, dict) or spec.get("action") not in ACTIONS:
+        raise InputError("模型任务 action 不符合协议。")
+    for key in ("target_query", "destination_query"):
+        if not isinstance(spec.get(key), str) or len(spec[key]) > 500:
+            raise InputError(f"任务 {key} 必须为短字符串。")
+    if spec.get("direction") not in (None, *DIRECTIONS):
+        raise InputError("任务方向不符合协议。")
+    return {key: spec.get(key) for key in ("action", "target_query", "destination_query", "direction")}
+
+
+def match_object(query: str, objects: list) -> tuple:
+    """按类别 + 颜色 + 材质精确匹配。
+
+    返回 (匹配物体或 None, 候选 ID 列表, 问题描述或 None)；歧义或缺失时不做猜测。
+    """
+    categories, colors, materials = (_mentioned(query, d) for d in (ALIASES, COLORS, MATERIALS))
+    if not categories:
+        return None, [], "指令中没有可识别的物体类别，请补充物体名称（如水杯、瓶子、纸盒）。"
+    if len(categories) > 1:
+        return None, [], "指令包含多个物体类别，请每次只操作一个目标。"
+    if len(colors) > 1:
+        return None, [], "颜色描述冲突，请只保留一个颜色。"
+    if len(materials) > 1:
+        return None, [], "材质描述冲突，请只保留一个材质。"
+    candidates = [obj for obj in objects if obj["category"] == categories[0]
+                  and (not colors or obj["color"] == colors[0])
+                  and (not materials or obj["material"] == materials[0])]
+    if len(candidates) == 1:
+        return candidates[0], [candidates[0]["id"]], None
+    if candidates:
+        return None, [o["id"] for o in candidates], "有多个匹配物体，请补充颜色或材质。"
+    return None, [], "未找到符合全部描述的物体，请检查场景或修改指令。"
+
+
+def load_rules() -> dict:
+    """读取规则库；文件缺失或损坏时抛 InputError。"""
+    try:
+        return json.loads(RULES_FILE.read_text(encoding="utf-8"))
+    except (OSError, json.JSONDecodeError) as exc:
+        raise InputError(f"无法读取规则库 {RULES_FILE}。") from exc
+
+
+def analyze(scene, command, task_spec=None, use_rules: bool = True,
+            source: str = "manual_annotation") -> dict:
+    """核心分析：校验场景、解析任务、匹配目标、触发规则，返回结构化结果。"""
+    scene = validate_scene(scene)
+    local_task = parse_task(command)
+    spec = validate_task(task_spec) if task_spec is not None else local_task
+    # 对本地支持的表达保留用户原始修饰词，防止模型省略颜色后误选目标。
+    if task_spec is not None and local_task["action"] != "unknown":
+        spec = local_task
+    # 多步骤/否定指令无论由哪个解析器处理，都必须先拆分确认。
+    if MULTI_STEP_PATTERN.search(command):
+        spec = {"action": "unknown", "target_query": "", "destination_query": "", "direction": None}
+    issues, constraints, reasons = [], [], []
+    target, destination, candidates = None, None, []
+    if spec["action"] == "unknown":
+        issues.append("仅支持单目标抓取、放置或触碰，请改写为一个明确的肯定操作。")
+    else:
+        target, candidates, issue = match_object(spec["target_query"], scene["objects"])
+        if issue:
+            issues.append("目标：" + issue)
+        if spec["action"] == "place":
+            issue = None
+            dest_query = spec["destination_query"].strip()
+            if dest_query:
+                destination, _, issue = match_object(dest_query, scene["objects"])
+                if issue:
+                    issues.append("目的地：" + issue)
+            else:
+                issues.append("目的地：请说明要放到哪个物体附近，例如“电脑左边”。")
+            if not issue and not spec["direction"]:
+                issues.append("方向：请说明相对目的地的方向，例如左边、上方。")
+            if target and destination and target["id"] == destination["id"]:
+                issues.append("目标和目的地不能是同一物体。")
+    rules = load_rules()
+
+    def add(rule_id, obj=None, evidence=""):
+        rule = copy.deepcopy(rules["rules"][rule_id])
+        constraints.append({"rule_id": rule_id, "subject_id": target["id"],
+                            "object_id": obj["id"] if obj else None, **rule,
+                            "evidence": evidence, "parameter_source": rules["parameter_source"]})
+
+    if target and use_rules:
+        add("WORKSPACE", evidence="机器人运行必须另行配置工作空间和实机急停。")
+        liquid = target["contains_liquid"] is True
+        uncertain_liquid = target["category"] in ("cup", "bottle", "bowl") and target["contains_liquid"] is None
+        fragile = target["fragile"] is True or target["material"] in ("glass", "ceramic")
+        if liquid or uncertain_liquid:
+            add("LIQUID_UPRIGHT", evidence="含液体状态已标注" if liquid else "容器内液体状态未知，先按潜在含液体约束。")
+        if uncertain_liquid:
+            issues.append("请确认目标容器是否含液体；当前已保守生成保持竖直的约束。")
+        if fragile:
+            add("FRAGILE_GENTLE", evidence="易碎属性或玻璃/陶瓷材质匹配。")
+        if target["sharp"] is True or target["category"] == "knife":
+            add("SHARP_REVIEW", evidence="目标具有锐利边缘。")
+            issues.append("锐利物体操作需要人工确认抓取区域与防护条件。")
+        for obstacle in scene["objects"]:
+            if obstacle["id"] == target["id"]:
+                continue
+            add("AVOID_CONTACT", obstacle, "场景中非目标物体按不可主动碰触处理。")
+            electrical = obstacle["electrical"] is True or obstacle["category"] in (
+                "laptop", "phone", "power_strip", "keyboard", "monitor")
+            if electrical and (liquid or uncertain_liquid):
+                add("LIQUID_ELECTRICAL", obstacle, "潜在液体与电子设备的组合风险。")
+                if destination and destination["id"] == obstacle["id"] and spec["direction"] == "above":
+                    reasons.append("含液体或液体状态未知的容器不得放在电子设备上方。")
+        if spec["action"] == "touch" and (
+                target["electrical"] is True or target["category"] in ("power_strip", "keyboard", "monitor")):
+            add("ELECTRICAL_TOUCH", evidence="触碰对象为电子/电气设备。")
+            reasons.append("本项目未定义电气设备接触操作，需另行制定操作规程。")
+    if reasons:
+        status = STATUS_BLOCKED
+    elif issues:
+        status = STATUS_CLARIFY
+    else:
+        status = STATUS_READY
+    task = {**spec, "target_id": target["id"] if target else None,
+            "destination_id": destination["id"] if destination else None, "candidate_ids": candidates}
+    plan = []
+    if status == STATUS_READY:
+        actions = ["校验目标定位、机器人标定与约束可实现性"]
+        if spec["action"] == "place":
+            actions += ["求解抓取位姿并规划接近路径", "按目标约束抓取并抬升", "绕开障碍及禁止上方区域",
+                        "在目的地方向求解有效放置位姿", "低速放置、松爪并撤离"]
+        elif spec["action"] == "pick":
+            actions += ["求解抓取位姿并规划接近路径", "按目标约束抓取并抬升"]
+        else:
+            actions += ["人工定义接触点、允许接触力并验证", "规划接近、受控接触并撤离"]
+        plan = [{"index": i + 1, "description": s, "state": "not_executed"} for i, s in enumerate(actions)]
+    return {"schema_version": "1.0", "status": status, "executable": False, "source": source,
+            "command": command, "scene": scene, "task": task, "constraints": constraints,
+            "obstacles": [o["id"] for o in scene["objects"] if not target or o["id"] != target["id"]],
+            "clarifications": issues, "blocked_reasons": reasons, "task_plan": plan,
+            "rules_enabled": use_rules,
+            "limitations": ["仅输出待审核任务规范，不执行机器人动作。", "无深度、标定和轨迹碰撞检测，不能推导真实可达性。",
+                            "数值为教学初值，不构成实机安全认证；图像左右按观察者视角解释。"]}
+
+
+def get_pending_liquid_target(result: dict) -> dict | None:
+    """若当前结果因目标容器液体状态未知而需要澄清，返回该目标物体信息，否则返回 None。"""
+    if not isinstance(result, dict) or result.get("status") != STATUS_CLARIFY:
+        return None
+    target_id = (result.get("task") or {}).get("target_id")
+    if not target_id:
+        return None
+    for obj in (result.get("scene") or {}).get("objects", []):
+        if obj.get("id") == target_id:
+            if obj.get("category") in ("cup", "bottle", "bowl") and obj.get("contains_liquid") is None:
+                return {
+                    "object_id": obj["id"],
+                    "category": obj["category"],
+                    "color": obj.get("color", "unknown"),
+                    "material": obj.get("material", "unknown"),
+                    "evidence": obj.get("evidence", ""),
+                }
+            return None
+    return None
+
+
+def apply_liquid_clarification(
+    scene: dict,
+    object_id: str,
+    contains_liquid: bool,
+    fill_level: str | None = None,
+) -> tuple[dict, str]:
+    """将操作员对容器液体状态的人工确认写入场景副本并带审计证据，返回 (新场景, 确认记录文本)。"""
+    if type(contains_liquid) is not bool:
+        raise InputError("contains_liquid 确认值必须为布尔值 True/False。")
+    updated = copy.deepcopy(scene)
+    found = None
+    for obj in updated.get("objects", []):
+        if obj.get("id") == object_id:
+            found = obj
+            break
+    if found is None:
+        raise InputError(f"未在场景中找到待澄清物体 {object_id}。")
+
+    found["contains_liquid"] = contains_liquid
+    if contains_liquid:
+        found["fill_level"] = fill_level if fill_level in ("partial", "full") else "partial"
+        tag = "（人工澄清确认：含液体）"
+        note = f"操作员已人工确认目标 {object_id} 含液体（fill_level={found['fill_level']}）。"
+    else:
+        found["fill_level"] = "empty"
+        tag = "（人工澄清确认：空容器/不含液体）"
+        note = f"操作员已人工确认目标 {object_id} 为空容器（不含液体）。"
+
+    ev = found.get("evidence", "")
+    for old_tag in ("（人工澄清确认：含液体）", "（人工澄清确认：空容器/不含液体）"):
+        ev = ev.replace(old_tag, "")
+    found["evidence"] = (ev.strip() + tag)[:1000]
+    return validate_scene(updated), note

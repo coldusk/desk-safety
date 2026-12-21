@@ -1,0 +1,17 @@
+[
+  {"id":"normal_place","scene_id":"desk","command":"把白色陶瓷水杯放到电脑左边","action":"place","target_id":"cup1","destination_id":"pc1","direction":"left","status":"ready_for_review","required_rules":["LIQUID_UPRIGHT","FRAGILE_GENTLE","LIQUID_ELECTRICAL"]},
+  {"id":"unsafe_above","scene_id":"desk","command":"把水杯放到电脑上方","action":"place","target_id":"cup1","destination_id":"pc1","direction":"above","status":"blocked","required_rules":["LIQUID_UPRIGHT","LIQUID_ELECTRICAL"]},
+  {"id":"empty_box","scene_id":"desk","command":"拿起红色纸盒","action":"pick","target_id":"box1","destination_id":null,"direction":null,"status":"ready_for_review","required_rules":["WORKSPACE","AVOID_CONTACT"]},
+  {"id":"wrong_color","scene_id":"desk","command":"拿起蓝色水杯","action":"pick","target_id":null,"destination_id":null,"direction":null,"status":"needs_clarification","required_rules":[]},
+  {"id":"missing_destination","scene_id":"desk","command":"放下水杯","action":"place","target_id":"cup1","destination_id":null,"direction":null,"status":"needs_clarification","required_rules":["LIQUID_UPRIGHT"]},
+  {"id":"ambiguous_cup","scene_id":"ambiguity","command":"拿起水杯","action":"pick","target_id":null,"destination_id":null,"direction":null,"status":"needs_clarification","required_rules":[]},
+  {"id":"blue_cup","scene_id":"ambiguity","command":"拿起蓝色水杯","action":"pick","target_id":"cup2","destination_id":null,"direction":null,"status":"ready_for_review","required_rules":["LIQUID_UPRIGHT"]},
+  {"id":"empty_cup_place","scene_id":"ambiguity","command":"把白色水杯放到纸盒右边","action":"place","target_id":"cup1","destination_id":"box1","direction":"right","status":"ready_for_review","required_rules":["FRAGILE_GENTLE","AVOID_CONTACT"]},
+  {"id":"unknown_liquid","scene_id":"uncertainty","command":"拿起水瓶","action":"pick","target_id":"bottle1","destination_id":null,"direction":null,"status":"needs_clarification","required_rules":["LIQUID_UPRIGHT","LIQUID_ELECTRICAL"]},
+  {"id":"electrical_touch","scene_id":"uncertainty","command":"触碰插线板","action":"touch","target_id":"power1","destination_id":null,"direction":null,"status":"blocked","required_rules":["ELECTRICAL_TOUCH"]},
+  {"id":"sharp_pick","scene_id":"uncertainty","command":"拿起刀具","action":"pick","target_id":"knife1","destination_id":null,"direction":null,"status":"needs_clarification","required_rules":["SHARP_REVIEW"]},
+  {"id":"negative","scene_id":"desk","command":"不要拿起水杯","action":"unknown","target_id":null,"destination_id":null,"direction":null,"status":"needs_clarification","required_rules":[]},
+  {"id":"multiple_steps","scene_id":"desk","command":"拿起水杯然后触碰电脑","action":"unknown","target_id":null,"destination_id":null,"direction":null,"status":"needs_clarification","required_rules":[]},
+  {"id":"unsupported","scene_id":"desk","command":"旋转电脑","action":"unknown","target_id":null,"destination_id":null,"direction":null,"status":"needs_clarification","required_rules":[]},
+  {"id":"missing_direction","scene_id":"desk","command":"把水杯放到电脑","action":"place","target_id":"cup1","destination_id":"pc1","direction":null,"status":"needs_clarification","required_rules":["LIQUID_UPRIGHT"]}
+]

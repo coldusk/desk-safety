@@ -1,0 +1,16 @@
+__pycache__/
+*.py[cod]
+.venv/
+venv/
+.env
+local-config.ps1
+*.log
+
+# PyInstaller 构建产物与本地交付压缩包（DeskSafety.exe 通过 GitHub Releases 发布）
+build/
+dist/
+*.spec
+
+# 个人本地批处理测试素材与工作台临时最新结果
+批处理图片/
+results/ui_latest.*

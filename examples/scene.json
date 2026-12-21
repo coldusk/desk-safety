@@ -1,0 +1,55 @@
+{
+  "objects": [
+    {
+      "id": "cup1",
+      "category": "cup",
+      "color": "white",
+      "material": "ceramic",
+      "contains_liquid": true,
+      "fill_level": "partial",
+      "fragile": true,
+      "electrical": false,
+      "sharp": false,
+      "bbox": [
+        0.12,
+        0.36,
+        0.28,
+        0.73
+      ],
+      "evidence": "预置标注：白色陶瓷杯内有液体。"
+    },
+    {
+      "id": "pc1",
+      "category": "laptop",
+      "color": "silver",
+      "material": "metal",
+      "electrical": true,
+      "fragile": true,
+      "bbox": [
+        0.44,
+        0.17,
+        0.83,
+        0.71
+      ],
+      "evidence": "预置标注：银色笔记本电脑。"
+    },
+    {
+      "id": "box1",
+      "category": "box",
+      "color": "red",
+      "material": "paper",
+      "contains_liquid": false,
+      "fill_level": "empty",
+      "fragile": false,
+      "electrical": false,
+      "sharp": false,
+      "bbox": [
+        0.7,
+        0.74,
+        0.9,
+        0.93
+      ],
+      "evidence": "预置标注：红色空纸盒。"
+    }
+  ]
+}

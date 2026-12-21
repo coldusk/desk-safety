@@ -1,0 +1,4 @@
+# 核心命令行运行无需第三方依赖（纯 Python 3.11+ 标准库）
+# 以下依赖用于大图智能预处理、示意图生成与 DeskSafety.exe 打包
+pillow>=10.0.0
+pyinstaller>=6.0.0

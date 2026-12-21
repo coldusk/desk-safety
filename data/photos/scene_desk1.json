@@ -1,0 +1,22 @@
+{
+  "objects": [
+    {
+      "id": "laptop1", "category": "laptop", "color": "silver", "material": "metal",
+      "electrical": true, "fragile": true, "contains_liquid": null, "fill_level": "unknown",
+      "bbox": [0.0, 0.0, 0.455, 0.925],
+      "evidence": "俯拍照片左侧的银色笔记本电脑，属电气设备且易损。"
+    },
+    {
+      "id": "mug1", "category": "cup", "color": "white", "material": "ceramic",
+      "contains_liquid": true, "fill_level": "partial", "fragile": true, "electrical": false,
+      "bbox": [0.578, 0.533, 0.828, 0.814],
+      "evidence": "照片右侧带把手的白色陶瓷马克杯，杯内可见液体。"
+    },
+    {
+      "id": "plant1", "category": "plant", "color": "green", "material": "unknown",
+      "fragile": false, "electrical": false,
+      "bbox": [0.625, 0.0, 1.0, 0.421],
+      "evidence": "照片右上角的绿色盆栽。"
+    }
+  ]
+}

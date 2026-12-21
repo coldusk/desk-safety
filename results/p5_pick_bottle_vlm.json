@@ -1,0 +1,235 @@
+{
+  "schema_version": "1.0",
+  "status": "needs_clarification",
+  "executable": false,
+  "source": "vlm_inference",
+  "command": "拿起黑色水瓶",
+  "scene": {
+    "objects": [
+      {
+        "id": "obj1",
+        "category": "bottle",
+        "color": "black",
+        "material": "plastic",
+        "contains_liquid": null,
+        "fragile": false,
+        "electrical": false,
+        "sharp": false,
+        "fill_level": "unknown",
+        "bbox": [
+          0.2906,
+          0.1181,
+          0.5422,
+          0.8958
+        ],
+        "evidence": "黑色塑料材质的水瓶，带有黑色盖子"
+      },
+      {
+        "id": "obj2",
+        "category": "keyboard",
+        "color": "white",
+        "material": "plastic",
+        "contains_liquid": false,
+        "fragile": false,
+        "electrical": true,
+        "sharp": false,
+        "fill_level": "empty",
+        "bbox": [
+          0.775,
+          0.4549,
+          1.0,
+          0.6514
+        ],
+        "evidence": "右侧的白色键盘"
+      },
+      {
+        "id": "obj3",
+        "category": "monitor",
+        "color": "black",
+        "material": "plastic",
+        "contains_liquid": false,
+        "fragile": false,
+        "electrical": true,
+        "sharp": false,
+        "fill_level": "empty",
+        "bbox": [
+          0.5469,
+          0.0,
+          1.0,
+          0.4792
+        ],
+        "evidence": "背景中的黑色显示器"
+      },
+      {
+        "id": "obj4",
+        "category": "phone",
+        "color": "black",
+        "material": "plastic",
+        "contains_liquid": false,
+        "fragile": false,
+        "electrical": true,
+        "sharp": false,
+        "fill_level": "empty",
+        "bbox": [
+          0.8719,
+          0.7757,
+          0.9083,
+          0.85
+        ],
+        "evidence": "桌面上的黑色手机"
+      }
+    ]
+  },
+  "task": {
+    "action": "pick",
+    "target_query": "拿起黑色水瓶",
+    "destination_query": "",
+    "direction": null,
+    "target_id": "obj1",
+    "destination_id": null,
+    "candidate_ids": [
+      "obj1"
+    ]
+  },
+  "constraints": [
+    {
+      "rule_id": "WORKSPACE",
+      "subject_id": "obj1",
+      "object_id": null,
+      "type": "precondition",
+      "severity": "high",
+      "hard": true,
+      "description": "运动前验证工作空间、坐标标定及急停",
+      "parameters": {
+        "requires_calibration": true,
+        "requires_emergency_stop": true
+      },
+      "evidence": "机器人运行必须另行配置工作空间和实机急停。",
+      "parameter_source": "依据原项目场景重建的教学初值，未经机器人、夹爪或物体实测标定。"
+    },
+    {
+      "rule_id": "LIQUID_UPRIGHT",
+      "subject_id": "obj1",
+      "object_id": null,
+      "type": "pose_motion",
+      "severity": "high",
+      "hard": true,
+      "description": "保持容器竖直，限制速度和加速度",
+      "parameters": {
+        "max_tilt_deg": 10,
+        "max_speed_m_s": 0.05,
+        "max_acceleration_m_s2": 0.1
+      },
+      "evidence": "容器内液体状态未知，先按潜在含液体约束。",
+      "parameter_source": "依据原项目场景重建的教学初值，未经机器人、夹爪或物体实测标定。"
+    },
+    {
+      "rule_id": "AVOID_CONTACT",
+      "subject_id": "obj1",
+      "object_id": "obj2",
+      "type": "spatial",
+      "severity": "medium",
+      "hard": true,
+      "description": "避开非目标物体并保留安全间距",
+      "parameters": {
+        "min_clearance_m": 0.1,
+        "allow_contact": false
+      },
+      "evidence": "场景中非目标物体按不可主动碰触处理。",
+      "parameter_source": "依据原项目场景重建的教学初值，未经机器人、夹爪或物体实测标定。"
+    },
+    {
+      "rule_id": "LIQUID_ELECTRICAL",
+      "subject_id": "obj1",
+      "object_id": "obj2",
+      "type": "spatial",
+      "severity": "high",
+      "hard": true,
+      "description": "携带潜在液体时禁止穿越电子设备上方",
+      "parameters": {
+        "forbidden_relation": "above",
+        "min_clearance_m": 0.15
+      },
+      "evidence": "潜在液体与电子设备的组合风险。",
+      "parameter_source": "依据原项目场景重建的教学初值，未经机器人、夹爪或物体实测标定。"
+    },
+    {
+      "rule_id": "AVOID_CONTACT",
+      "subject_id": "obj1",
+      "object_id": "obj3",
+      "type": "spatial",
+      "severity": "medium",
+      "hard": true,
+      "description": "避开非目标物体并保留安全间距",
+      "parameters": {
+        "min_clearance_m": 0.1,
+        "allow_contact": false
+      },
+      "evidence": "场景中非目标物体按不可主动碰触处理。",
+      "parameter_source": "依据原项目场景重建的教学初值，未经机器人、夹爪或物体实测标定。"
+    },
+    {
+      "rule_id": "LIQUID_ELECTRICAL",
+      "subject_id": "obj1",
+      "object_id": "obj3",
+      "type": "spatial",
+      "severity": "high",
+      "hard": true,
+      "description": "携带潜在液体时禁止穿越电子设备上方",
+      "parameters": {
+        "forbidden_relation": "above",
+        "min_clearance_m": 0.15
+      },
+      "evidence": "潜在液体与电子设备的组合风险。",
+      "parameter_source": "依据原项目场景重建的教学初值，未经机器人、夹爪或物体实测标定。"
+    },
+    {
+      "rule_id": "AVOID_CONTACT",
+      "subject_id": "obj1",
+      "object_id": "obj4",
+      "type": "spatial",
+      "severity": "medium",
+      "hard": true,
+      "description": "避开非目标物体并保留安全间距",
+      "parameters": {
+        "min_clearance_m": 0.1,
+        "allow_contact": false
+      },
+      "evidence": "场景中非目标物体按不可主动碰触处理。",
+      "parameter_source": "依据原项目场景重建的教学初值，未经机器人、夹爪或物体实测标定。"
+    },
+    {
+      "rule_id": "LIQUID_ELECTRICAL",
+      "subject_id": "obj1",
+      "object_id": "obj4",
+      "type": "spatial",
+      "severity": "high",
+      "hard": true,
+      "description": "携带潜在液体时禁止穿越电子设备上方",
+      "parameters": {
+        "forbidden_relation": "above",
+        "min_clearance_m": 0.15
+      },
+      "evidence": "潜在液体与电子设备的组合风险。",
+      "parameter_source": "依据原项目场景重建的教学初值，未经机器人、夹爪或物体实测标定。"
+    }
+  ],
+  "obstacles": [
+    "obj2",
+    "obj3",
+    "obj4"
+  ],
+  "clarifications": [
+    "请确认目标容器是否含液体；当前已保守生成保持竖直的约束。"
+  ],
+  "blocked_reasons": [],
+  "task_plan": [],
+  "rules_enabled": true,
+  "limitations": [
+    "仅输出待审核任务规范，不执行机器人动作。",
+    "无深度、标定和轨迹碰撞检测，不能推导真实可达性。",
+    "数值为教学初值，不构成实机安全认证；图像左右按观察者视角解释。"
+  ],
+  "model": "qwen2.5vl:7b",
+  "elapsed_ms": 53168.5
+}

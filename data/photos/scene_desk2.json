@@ -1,0 +1,34 @@
+{
+  "objects": [
+    {
+      "id": "laptop1", "category": "laptop", "color": "silver", "material": "metal",
+      "electrical": true, "fragile": true, "contains_liquid": null, "fill_level": "unknown",
+      "bbox": [0.328, 0.228, 0.664, 0.768],
+      "evidence": "俯拍木桌上的银色笔记本电脑，属电气设备且易损。"
+    },
+    {
+      "id": "cup1", "category": "cup", "color": "white", "material": "ceramic",
+      "contains_liquid": true, "fill_level": "partial", "fragile": true, "electrical": false,
+      "bbox": [0.465, 0.736, 0.598, 0.918],
+      "evidence": "照片下方被端着的白色咖啡杯，杯内可见液体。"
+    },
+    {
+      "id": "phone1", "category": "phone", "color": "black", "material": "glass",
+      "electrical": true, "fragile": true, "contains_liquid": null, "fill_level": "unknown",
+      "bbox": [0.801, 0.592, 0.926, 0.892],
+      "evidence": "照片右侧的黑色智能手机，属电气设备。"
+    },
+    {
+      "id": "plant1", "category": "plant", "color": "green", "material": "unknown",
+      "fragile": false, "electrical": false,
+      "bbox": [0.746, 0.436, 0.832, 0.599],
+      "evidence": "照片右侧的小型盆栽。"
+    },
+    {
+      "id": "notebook1", "category": "notebook", "color": "brown", "material": "paper",
+      "fragile": false, "electrical": false, "contains_liquid": false, "fill_level": "empty",
+      "bbox": [0.027, 0.514, 0.230, 0.931],
+      "evidence": "照片左侧的棕色封面笔记本。"
+    }
+  ]
+}

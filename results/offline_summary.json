@@ -1,0 +1,23 @@
+{
+  "scope": "人工预置标注与本地模板解析的固定样例回归；不是视觉或大模型泛化实验。关闭规则的对照仍使用同一个本地解析器，不是 VLM-only。",
+  "summaries": [
+    {
+      "rules_enabled": false,
+      "cases": 15,
+      "task_accuracy": 1.0,
+      "status_accuracy": 0.7333333333333333,
+      "required_rule_instances": 16,
+      "key_rule_miss_rate": 1.0,
+      "mean_elapsed_ms": 0.222
+    },
+    {
+      "rules_enabled": true,
+      "cases": 15,
+      "task_accuracy": 1.0,
+      "status_accuracy": 1.0,
+      "required_rule_instances": 16,
+      "key_rule_miss_rate": 0.0,
+      "mean_elapsed_ms": 0.194
+    }
+  ]
+}

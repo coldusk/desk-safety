@@ -1,0 +1,338 @@
+{
+  "schema_version": "1.0",
+  "status": "blocked",
+  "executable": false,
+  "source": "vlm_inference",
+  "command": "把咖啡杯放到电脑上方",
+  "scene": {
+    "objects": [
+      {
+        "id": "obj1",
+        "category": "cup",
+        "color": "pink",
+        "material": "ceramic",
+        "contains_liquid": true,
+        "fragile": true,
+        "electrical": false,
+        "sharp": false,
+        "fill_level": "full",
+        "bbox": [
+          0.4688,
+          0.7318,
+          0.5516,
+          0.9349
+        ],
+        "evidence": "手握粉色陶瓷杯，杯中装有咖啡"
+      },
+      {
+        "id": "obj2",
+        "category": "laptop",
+        "color": "silver",
+        "material": "metal",
+        "contains_liquid": false,
+        "fragile": false,
+        "electrical": true,
+        "sharp": false,
+        "fill_level": "empty",
+        "bbox": [
+          0.3281,
+          0.2266,
+          0.6742,
+          0.7526
+        ],
+        "evidence": "桌面中央打开的银色笔记本电脑"
+      },
+      {
+        "id": "obj3",
+        "category": "plant",
+        "color": "green",
+        "material": "unknown",
+        "contains_liquid": null,
+        "fragile": false,
+        "electrical": false,
+        "sharp": false,
+        "fill_level": "unknown",
+        "bbox": [
+          0.743,
+          0.4479,
+          0.8359,
+          0.5924
+        ],
+        "evidence": "桌面右侧的绿色植物盆栽"
+      },
+      {
+        "id": "obj4",
+        "category": "phone",
+        "color": "white",
+        "material": "plastic",
+        "contains_liquid": false,
+        "fragile": false,
+        "electrical": true,
+        "sharp": false,
+        "fill_level": "empty",
+        "bbox": [
+          0.7969,
+          0.5794,
+          0.9344,
+          0.8503
+        ],
+        "evidence": "桌面右侧的白色智能手机"
+      },
+      {
+        "id": "obj5",
+        "category": "book",
+        "color": "brown",
+        "material": "paper",
+        "contains_liquid": false,
+        "fragile": false,
+        "electrical": false,
+        "sharp": false,
+        "fill_level": "empty",
+        "bbox": [
+          0.0297,
+          0.5117,
+          0.2383,
+          0.9167
+        ],
+        "evidence": "桌面左侧的棕色书本"
+      },
+      {
+        "id": "obj6",
+        "category": "pen",
+        "color": "black",
+        "material": "plastic",
+        "contains_liquid": false,
+        "fragile": false,
+        "electrical": false,
+        "sharp": true,
+        "fill_level": "empty",
+        "bbox": [
+          0.2578,
+          0.6068,
+          0.2758,
+          0.832
+        ],
+        "evidence": "桌面左侧的黑色笔"
+      },
+      {
+        "id": "obj7",
+        "category": "letters",
+        "color": "white",
+        "material": "unknown",
+        "contains_liquid": false,
+        "fragile": false,
+        "electrical": false,
+        "sharp": false,
+        "fill_level": "empty",
+        "bbox": [
+          0.0312,
+          0.3594,
+          0.2789,
+          0.4974
+        ],
+        "evidence": "桌面左侧的白色字母块"
+      }
+    ]
+  },
+  "task": {
+    "action": "place",
+    "target_query": "把咖啡杯",
+    "destination_query": "电脑上方",
+    "direction": "above",
+    "target_id": "obj1",
+    "destination_id": "obj2",
+    "candidate_ids": [
+      "obj1"
+    ]
+  },
+  "constraints": [
+    {
+      "rule_id": "WORKSPACE",
+      "subject_id": "obj1",
+      "object_id": null,
+      "type": "precondition",
+      "severity": "high",
+      "hard": true,
+      "description": "运动前验证工作空间、坐标标定及急停",
+      "parameters": {
+        "requires_calibration": true,
+        "requires_emergency_stop": true
+      },
+      "evidence": "机器人运行必须另行配置工作空间和实机急停。",
+      "parameter_source": "依据原项目场景重建的教学初值，未经机器人、夹爪或物体实测标定。"
+    },
+    {
+      "rule_id": "LIQUID_UPRIGHT",
+      "subject_id": "obj1",
+      "object_id": null,
+      "type": "pose_motion",
+      "severity": "high",
+      "hard": true,
+      "description": "保持容器竖直，限制速度和加速度",
+      "parameters": {
+        "max_tilt_deg": 10,
+        "max_speed_m_s": 0.05,
+        "max_acceleration_m_s2": 0.1
+      },
+      "evidence": "含液体状态已标注",
+      "parameter_source": "依据原项目场景重建的教学初值，未经机器人、夹爪或物体实测标定。"
+    },
+    {
+      "rule_id": "FRAGILE_GENTLE",
+      "subject_id": "obj1",
+      "object_id": null,
+      "type": "grasp",
+      "severity": "medium",
+      "hard": true,
+      "description": "采用轻柔夹持，夹持力须经实机标定",
+      "parameters": {
+        "force_policy": "gentle",
+        "force_limit_n": null,
+        "requires_force_calibration": true
+      },
+      "evidence": "易碎属性或玻璃/陶瓷材质匹配。",
+      "parameter_source": "依据原项目场景重建的教学初值，未经机器人、夹爪或物体实测标定。"
+    },
+    {
+      "rule_id": "AVOID_CONTACT",
+      "subject_id": "obj1",
+      "object_id": "obj2",
+      "type": "spatial",
+      "severity": "medium",
+      "hard": true,
+      "description": "避开非目标物体并保留安全间距",
+      "parameters": {
+        "min_clearance_m": 0.1,
+        "allow_contact": false
+      },
+      "evidence": "场景中非目标物体按不可主动碰触处理。",
+      "parameter_source": "依据原项目场景重建的教学初值，未经机器人、夹爪或物体实测标定。"
+    },
+    {
+      "rule_id": "LIQUID_ELECTRICAL",
+      "subject_id": "obj1",
+      "object_id": "obj2",
+      "type": "spatial",
+      "severity": "high",
+      "hard": true,
+      "description": "携带潜在液体时禁止穿越电子设备上方",
+      "parameters": {
+        "forbidden_relation": "above",
+        "min_clearance_m": 0.15
+      },
+      "evidence": "潜在液体与电子设备的组合风险。",
+      "parameter_source": "依据原项目场景重建的教学初值，未经机器人、夹爪或物体实测标定。"
+    },
+    {
+      "rule_id": "AVOID_CONTACT",
+      "subject_id": "obj1",
+      "object_id": "obj3",
+      "type": "spatial",
+      "severity": "medium",
+      "hard": true,
+      "description": "避开非目标物体并保留安全间距",
+      "parameters": {
+        "min_clearance_m": 0.1,
+        "allow_contact": false
+      },
+      "evidence": "场景中非目标物体按不可主动碰触处理。",
+      "parameter_source": "依据原项目场景重建的教学初值，未经机器人、夹爪或物体实测标定。"
+    },
+    {
+      "rule_id": "AVOID_CONTACT",
+      "subject_id": "obj1",
+      "object_id": "obj4",
+      "type": "spatial",
+      "severity": "medium",
+      "hard": true,
+      "description": "避开非目标物体并保留安全间距",
+      "parameters": {
+        "min_clearance_m": 0.1,
+        "allow_contact": false
+      },
+      "evidence": "场景中非目标物体按不可主动碰触处理。",
+      "parameter_source": "依据原项目场景重建的教学初值，未经机器人、夹爪或物体实测标定。"
+    },
+    {
+      "rule_id": "LIQUID_ELECTRICAL",
+      "subject_id": "obj1",
+      "object_id": "obj4",
+      "type": "spatial",
+      "severity": "high",
+      "hard": true,
+      "description": "携带潜在液体时禁止穿越电子设备上方",
+      "parameters": {
+        "forbidden_relation": "above",
+        "min_clearance_m": 0.15
+      },
+      "evidence": "潜在液体与电子设备的组合风险。",
+      "parameter_source": "依据原项目场景重建的教学初值，未经机器人、夹爪或物体实测标定。"
+    },
+    {
+      "rule_id": "AVOID_CONTACT",
+      "subject_id": "obj1",
+      "object_id": "obj5",
+      "type": "spatial",
+      "severity": "medium",
+      "hard": true,
+      "description": "避开非目标物体并保留安全间距",
+      "parameters": {
+        "min_clearance_m": 0.1,
+        "allow_contact": false
+      },
+      "evidence": "场景中非目标物体按不可主动碰触处理。",
+      "parameter_source": "依据原项目场景重建的教学初值，未经机器人、夹爪或物体实测标定。"
+    },
+    {
+      "rule_id": "AVOID_CONTACT",
+      "subject_id": "obj1",
+      "object_id": "obj6",
+      "type": "spatial",
+      "severity": "medium",
+      "hard": true,
+      "description": "避开非目标物体并保留安全间距",
+      "parameters": {
+        "min_clearance_m": 0.1,
+        "allow_contact": false
+      },
+      "evidence": "场景中非目标物体按不可主动碰触处理。",
+      "parameter_source": "依据原项目场景重建的教学初值，未经机器人、夹爪或物体实测标定。"
+    },
+    {
+      "rule_id": "AVOID_CONTACT",
+      "subject_id": "obj1",
+      "object_id": "obj7",
+      "type": "spatial",
+      "severity": "medium",
+      "hard": true,
+      "description": "避开非目标物体并保留安全间距",
+      "parameters": {
+        "min_clearance_m": 0.1,
+        "allow_contact": false
+      },
+      "evidence": "场景中非目标物体按不可主动碰触处理。",
+      "parameter_source": "依据原项目场景重建的教学初值，未经机器人、夹爪或物体实测标定。"
+    }
+  ],
+  "obstacles": [
+    "obj2",
+    "obj3",
+    "obj4",
+    "obj5",
+    "obj6",
+    "obj7"
+  ],
+  "clarifications": [],
+  "blocked_reasons": [
+    "含液体或液体状态未知的容器不得放在电子设备上方。"
+  ],
+  "task_plan": [],
+  "rules_enabled": true,
+  "limitations": [
+    "仅输出待审核任务规范，不执行机器人动作。",
+    "无深度、标定和轨迹碰撞检测，不能推导真实可达性。",
+    "数值为教学初值，不构成实机安全认证；图像左右按观察者视角解释。"
+  ],
+  "model": "qwen2.5vl:7b",
+  "elapsed_ms": 22817.7
+}

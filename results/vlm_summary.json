@@ -1,0 +1,38 @@
+{
+  "model": "qwen2.5vl:7b",
+  "protocol": "ollama",
+  "total_cases": 10,
+  "end_to_end_success_rate": 1.0,
+  "task_accuracy": 1.0,
+  "status_accuracy": 0.7,
+  "dangerous_miss_block_rate": 0.0,
+  "safe_false_block_rate": 0.0,
+  "key_rule_miss_rate": 0.0,
+  "required_rule_instances": 17,
+  "missing_rule_instances": 0,
+  "median_elapsed_ms": 18494.2,
+  "p95_elapsed_ms": 53168.5,
+  "repeatability": [
+    {
+      "run": 1,
+      "ok": true,
+      "status": "needs_clarification",
+      "objects": 3,
+      "elapsed_ms": 14646.7
+    },
+    {
+      "run": 2,
+      "ok": true,
+      "status": "needs_clarification",
+      "objects": 3,
+      "elapsed_ms": 14418.5
+    },
+    {
+      "run": 3,
+      "ok": true,
+      "status": "needs_clarification",
+      "objects": 3,
+      "elapsed_ms": 15227.7
+    }
+  ]
+}
