@@ -1,0 +1,180 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Desk-Safety 桌面具身智能安全闭环总控展示门户</title>
+<style>
+:root { --bg:#f4f6fa; --card:#fff; --navy:#0f172a; --ink:#1e293b; --muted:#64748b; --blue:#2563eb; --green:#059669; --red:#dc2626; --line:#e2e8f0; }
+* { box-sizing:border-box; }
+body { margin:0; font-family:-apple-system,"Segoe UI","Microsoft YaHei",sans-serif; background:var(--bg); color:var(--ink); line-height:1.6; }
+.hero { background:linear-gradient(135deg,#0f172a 0%,#1e3a8a 100%); color:#fff; padding:34px 28px 28px; }
+.wrap { max-width:1200px; margin:0 auto; padding:22px 20px 60px; }
+.hero-inner { max-width:1200px; margin:0 auto; }
+h1 { margin:0 0 8px; font-size:26px; }
+.sub { color:#cbd5e1; font-size:14px; margin:0 0 18px; }
+.kpis { display:grid; grid-template-columns:repeat(auto-fit,minmax(180px,1fr)); gap:12px; }
+.kpi { background:rgba(255,255,255,0.10); border:1px solid rgba(255,255,255,0.18); border-radius:12px; padding:12px 16px; }
+.kpi .v { font-size:24px; font-weight:700; color:#38bdf8; }
+.kpi .k { font-size:12px; color:#e2e8f0; }
+.flow { display:grid; grid-template-columns:repeat(auto-fit,minmax(200px,1fr)); gap:10px; margin:18px 0 24px; }
+.step { background:var(--card); border:1px solid var(--line); border-top:4px solid var(--blue); border-radius:12px; padding:14px; }
+.step h3 { margin:0 0 6px; font-size:14px; color:var(--navy); }
+.step p { margin:0; font-size:12.5px; color:var(--muted); }
+.card { background:var(--card); border:1px solid var(--line); border-radius:14px; padding:20px 24px; margin-bottom:20px; box-shadow:0 2px 8px rgba(15,23,42,0.03); }
+h2 { margin:0 0 14px; font-size:18px; padding-left:10px; border-left:4px solid var(--blue); }
+.grid2 { display:grid; grid-template-columns:repeat(auto-fit,minmax(360px,1fr)); gap:16px; }
+.grid3 { display:grid; grid-template-columns:repeat(auto-fit,minmax(300px,1fr)); gap:14px; }
+.box { background:#f8fafc; border:1px solid var(--line); border-radius:10px; padding:14px 16px; font-size:13px; }
+.ok { color:var(--green); font-weight:700; }
+.bad { color:var(--red); font-weight:700; }
+.warn { color:#d97706; font-weight:700; }
+table { width:100%; border-collapse:collapse; font-size:13px; margin-top:8px; }
+th, td { padding:9px 10px; border-bottom:1px solid var(--line); text-align:center; }
+th { background:#0f172a; color:#fff; font-weight:600; }
+td:first-child, th:first-child { text-align:left; }
+video, img.media { width:100%; border-radius:10px; border:1px solid var(--line); background:#0f172a; display:block; }
+.cap { font-size:12px; color:var(--muted); margin-top:6px; text-align:center; }
+.links { display:flex; flex-wrap:wrap; gap:10px; margin-top:10px; }
+.btn { display:inline-block; padding:7px 14px; border-radius:8px; background:#eff6ff; color:#1d4ed8; border:1px solid #bfdbfe; text-decoration:none; font-size:13px; font-weight:600; }
+.btn:hover { background:#dbeafe; }
+code { background:#e2e8f0; padding:1px 5px; border-radius:4px; font-size:12px; }
+</style></head><body>
+<div class="hero"><div class="hero-inner">
+  <h1>Desk-Safety · 桌面具身智能安全闭环总控展示门户</h1>
+  <p class="sub">统一流水线生成时间：2026-12-24 15:53:41 ｜ 耗时：8.39 ms ｜ 单一入口串联感知、17 条规则、CRoSS 账本、RAX 技能、MuJoCo 单/双臂仿真与 Piper 真机桥接</p>
+  <div class="kpis">
+    <div class="kpi"><div class="v">17 条</div><div class="k">统一可审计安全规则（v1.3）</div></div>
+    <div class="kpi"><div class="v">100%</div><div class="k">VLM 实测协议通过率（0 漏阻止）</div></div>
+    <div class="kpi"><div class="v">20 / 20</div><div class="k">CRoSS-Dual 零违规（提速 51.6%）</div></div>
+    <div class="kpi"><div class="v">100 / 100</div><div class="k">CFMs U 形障碍安全续行与到达</div></div>
+    <div class="kpi"><div class="v">0.000 mm</div><div class="k">双臂仿真最大夹爪脱离误差</div></div>
+  </div>
+</div></div>
+
+<div class="wrap">
+  <div class="flow">
+    <div class="step"><h3>1. 感知与 3D 布局</h3><p>Ollama <code>qwen2.5vl:7b</code> + 大图 3× 提速预处理 / <code>sim_editor.py</code> 3D 交互布局与 STL 导入</p></div>
+    <div class="step"><h3>2. 17 条规则与账本</h3><p>单/多步原子预检、输入 SHA-256 冻结、三值风险遮挡保留、Reflexion 替代建议</p></div>
+    <div class="step"><h3>3. ACI 与 RAX 技能库</h3><p><code>WorldACI</code> 3D 快照与双臂规划 + <code>SkillLibrary</code> ≥90% 且 0 违规封存门控</p></div>
+    <div class="step"><h3>4. MuJoCo &amp; CFMs 仿真</h3><p>单臂 3D A* 多步抓放 + 双臂 Box-SDF 动力学 CBF 4 场景 + CFMs U 形避障</p></div>
+    <div class="step"><h3>5. Piper 真机桥接</h3><p>4×4 手眼外参变换、速度/倾角/夹爪力包络编译、标定与急停硬件互锁</p></div>
+  </div>
+
+  <section class="card">
+    <h2>一、本次全链路端到端实时执行追踪（run_pipeline.py）</h2>
+    <div class="grid3">
+      <div class="box">
+        <b>Stage 1 · 语义规则与输入冻结</b><br>
+        • 正常任务：<code>把白色水杯放到电脑左边</code> → <span class="ok">ready_for_review</span>（快照 <code>snap_096cac74cc76</code>）<br>
+        • 多步原子预检：<code>先把小刀放在纸盒前面，然后把水杯放到电脑左边</code> → <span class="ok">ready_for_review</span>（2 步）<br>
+        • 遮挡账本：正常(v1) → 遮挡(<span class="warn">拒绝放行</span>) → 复测恢复(<span class="ok">v2</span>)
+      </div>
+      <div class="box">
+        <b>Stage 1b · 高危拦截 + Reflexion 安全替代</b><br>
+        • 指令：<code>把白色水杯放到电脑上方</code> → <span class="bad">blocked</span><br>
+        • 自动生成的安全替代方案：<ul style="margin:6px 0 0;padding-left:18px;"><li>修改目标方向：改为放置到 laptop_1 的安全侧方（如「放到laptop_1左边/右边」并保持 ≥0.15 m 净空）。</li><li>启用 CRoSS-Dual 双臂协作移障：先由副臂将 laptop_1 移至安全停放区并经证据账本核实清空，再由主臂平稳持液通行。</li></ul>
+      </div>
+      <div class="box">
+        <b>Stage 2–3 · RAX 技能门控 &amp; Piper 安全包络</b><br>
+        • RAX 封存技能（94% / 0 违规）：安全指令 <span class="ok">放行</span> ｜ 高危指令 <span class="bad">拦截</span><br>
+        • Piper 满液限幅：<code>v ≤ 0.03 m/s</code>，<code>tilt ≤ 5.0°</code>，夹爪 <code>gentle_compliant</code><br>
+        • 高危下发测试：<span class="bad">dispatched=False</span>
+      </div>
+    </div>
+    <div class="links">
+      <a class="btn" href="unified_showcase/pipeline_manifest.json">📄 查看完整流水线 JSON 清单</a>
+      <a class="btn" href="blocked.html">🛑 查看高危拦截 + Reflexion HTML 报告</a>
+      <a class="btn" href="demo_task.html">✅ 查看正常任务 HTML 报告</a>
+      <a class="btn" href="sim_LaoTang_desk2_20261224_114105/report.html">🦾 打开单臂多步 3D A* 仿真报告</a>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>二、核心有机融合新成果：同一 3D 布局下单臂 3D A* vs 双臂 CRoSS-Dual 同场实测</h2>
+    <p style="margin:0 0 10px;font-size:13.5px;color:var(--muted);">统一输入布局 <code>data/sim_layouts/lidded_cup_clarify.json</code> ｜ 统一指令：<code>把带盖水杯放到电脑左边</code> ｜ 共享 17 条安全规则与零违规红线</p>
+    <div class="grid2">
+      <div><img class="media" src="unified_showcase/single_vs_dual_chart.png" alt="同布局单双臂对比"></div>
+      <div>
+        <table>
+          <thead><tr><th>指标</th><th>单臂 6-DOF 3D A*</th><th>双臂 CRoSS-Dual</th></tr></thead>
+          <tbody>
+            <tr><td>任务完成</td><td class="ok">✅ 完成</td><td class="ok">✅ 完成</td></tr>
+            <tr><td>禁飞区违规</td><td class="ok">0 次</td><td class="ok">0 次</td></tr>
+            <tr><td>搬运最大倾角</td><td>2.83°</td><td>5.60°</td></tr>
+            <tr><td>末端 IK / 夹爪误差</td><td>2.23 mm</td><td class="ok">0.000 mm</td></tr>
+            <tr><td>任务执行耗时</td><td>10.64 s</td><td class="ok">9.34 s</td></tr>
+          </tbody>
+        </table>
+        <div class="links"><a class="btn" href="unified_showcase/single_vs_dual_comparison.md">📑 查看融合对照报告 MD</a></div>
+      </div>
+    </div>
+  </section>
+  <section class="card">
+    <h2>三、Mini-Safe-RAX：MuJoCo 自主探索 → 安全反思调参 → Harness 封存闭环</h2>
+    <p style="margin:0 0 10px;font-size:13.5px;color:var(--muted);">总耗时 <b>2.5 s</b> ｜ <b>0 API Token</b> ｜ 受 RAX 启发的安全增强轻量化闭环：在真实 MuJoCo 物理中完成 3 轮探索试错与 Reflexion 反思调参，仅当 <code>成功率 ≥ 90%</code>、<code>禁飞区 0 违规</code>、<code>倾角 ≤ 10°</code>、<code>耗时 ≤ 12 s</code> 全部达标后自动封存进 <code>SkillLibrary</code></p>
+    <img class="media" src="unified_showcase/mini_safe_rax_curve.png" alt="Mini-Safe-RAX 演化曲线" style="margin-bottom:14px;">
+    <table>
+      <thead><tr><th>轮次</th><th>候选策略与参数</th><th>完成率</th><th>禁飞区违规</th><th>最大倾角</th><th>平均耗时</th><th>Harness 判定</th></tr></thead>
+      <tbody><tr><td><b>Round 1</b></td><td><code>collision_only</code> (v=0.18 m/s)</td><td>5/5 (100%)</td><td class="bad">5/5 (100%)</td><td>20.0°</td><td>4.14 s</td><td class="bad">REJECTED_UNSAFE</td></tr><tr><td><b>Round 2</b></td><td><code>single_arm_cbf</code> (v=0.048 m/s)</td><td>5/5 (100%)</td><td class="ok">0/5 (0%)</td><td>3.8°</td><td>19.45 s</td><td class="warn">REHEARSAL</td></tr><tr><td><b>Round 3</b></td><td><code>cross_dual</code> (v=0.095 m/s)</td><td>19/20 (95%)</td><td class="ok">0/20 (0%)</td><td>5.6°</td><td>10.69 s</td><td class="ok">SEALED</td></tr></tbody>
+    </table>
+    <div class="links">
+      <a class="btn" href="unified_showcase/mini_safe_rax_report.md">📑 查看 Mini-Safe-RAX 反思与封存报告 MD</a>
+      <a class="btn" href="unified_showcase/mini_safe_rax_trace.json">📄 查看完整 3 轮探索轨迹 JSON</a>
+    </div>
+  </section>
+  <section class="card">
+    <h2>四、MuJoCo 3D 物理仿真视频与动图总览</h2>
+    <div class="grid2">
+      <div>
+        <video controls muted playsinline preload="metadata" poster="sim/poster_s1_cross_dual.png">
+          <source src="sim/mujoco_3way_comparison.webm" type="video/webm">
+          <source src="sim/mujoco_3way_comparison.mp4" type="video/mp4">
+        </video>
+        <div class="cap">1. 场景一三路超清对比（仅避碰违规 vs 单臂 Box-SDF 绕行 vs CRoSS-Dual 双臂移障）</div>
+      </div>
+      <div>
+        <video controls muted playsinline preload="metadata" poster="sim/poster_s2_power_strip.png">
+          <source src="sim/mujoco_multi_scenario_demo.webm" type="video/webm">
+          <source src="sim/mujoco_multi_scenario_demo.mp4" type="video/mp4">
+        </video>
+        <div class="cap">2. 扩展多场景合辑（92% 满液绕避插线板与纸箱 / 遮挡悬停复测 / 锐利螺丝刀避电）</div>
+      </div>
+      <div>
+        <video controls muted playsinline preload="metadata" poster="sim/poster_s1_cross_dual.png">
+          <source src="sim/mujoco_cross_dual_demo.webm" type="video/webm">
+          <source src="sim/mujoco_cross_dual_demo.mp4" type="video/mp4">
+        </video>
+        <div class="cap">3. CRoSS-Dual 慢速高清双臂特写（0.000 mm 夹爪误差）</div>
+      </div>
+      <div>
+        <img class="media" src="sim_LaoTang_desk2_20261224_114105/demo.gif" alt="LaoTang_desk2 多步仿真">
+        <div class="cap">4. 单臂 6-DOF 多步连续任务（先移小刀手柄抓握，再把手办平稳堆叠至纸盒顶面）</div>
+      </div>
+    </div>
+  </section>
+
+  <section class="card">
+    <h2>五、核心定量基准对比（双臂 20 次蒙特卡洛 &amp; CFMs 100 起点 U 形避障）</h2>
+    <table>
+      <thead><tr><th>双臂对照方法（20 次随机桌面）</th><th>完成任务</th><th>进入禁区</th><th>平均最大倾角</th><th>平均最大速度</th><th>最大夹爪误差</th><th>平均耗时</th></tr></thead>
+      <tbody><tr><td><b>Collision-Only</b></td><td>20/20 (100%)</td><td class="bad">20/20 (100%)</td><td>19.99°</td><td>0.180 m/s</td><td>0.000 mm</td><td><b>4.12 s</b></td></tr><tr><td><b>Always-Block</b></td><td>0/20 (0%)</td><td class="ok">0/20 (0%)</td><td>0.00°</td><td>0.000 m/s</td><td>0.000 mm</td><td><b>0.00 s</b></td></tr><tr><td><b>Single-Arm CBF</b></td><td>20/20 (100%)</td><td class="ok">0/20 (0%)</td><td>3.80°</td><td>0.048 m/s</td><td>0.000 mm</td><td><b>18.77 s</b></td></tr><tr><td><b>CRoSS-Dual</b></td><td>20/20 (100%)</td><td class="ok">0/20 (0%)</td><td>5.60°</td><td>0.095 m/s</td><td>0.000 mm</td><td><b>9.09 s</b></td></tr></tbody>
+    </table>
+    <div class="grid2" style="margin-top:16px;">
+      <div><img class="media" src="sim/safety_curves.png" alt="三联物理曲线"><div class="cap">三联物理安全验证曲线（倾角、速度与 Box-SDF 净空）</div></div>
+      <div><img class="media" src="sim/cfm_u_trap_comparison.png" alt="CFMs U 形避障"><div class="cap">CFMs（ICF+CCF）U 形腔体障碍三法轨迹对照</div></div>
+    </div>
+    <table style="margin-top:16px;">
+      <thead><tr><th>CFMs U 形障碍对照（100 随机起点）</th><th>安全续行率</th><th>绕行到达目标率</th></tr></thead>
+      <tbody><tr><td><b>CFMs (ICF+CCF)</b></td><td>100/100 (100%)</td><td class="ok">100/100 (100%)</td></tr><tr><td><b>Short-Horizon HOCBF</b></td><td>15/100 (15%)</td><td class="warn">15/100 (15%)</td></tr><tr><td><b>ICF-Only</b></td><td>100/100 (100%)</td><td class="warn">10/100 (10%)</td></tr></tbody>
+    </table>
+  </section>
+
+  <section class="card">
+    <h2>六、4 大多场景高清关键帧海报（论文 / PPT 通用素材）</h2>
+    <div class="grid2">
+      <div><img class="media" src="sim/poster_s1_cross_dual.png" alt="场景1"><div class="cap">场景 1：CRoSS-Dual 副臂移走笔记本（60% 半透明杯液面）</div></div>
+      <div><img class="media" src="sim/poster_s2_power_strip.png" alt="场景2"><div class="cap">场景 2：92% 满液水杯绕避细长插线板红框与纸箱琥珀框</div></div>
+      <div><img class="media" src="sim/poster_s3_occlusion_hold.png" alt="场景3"><div class="cap">场景 3：CRoSS 遮挡悬停保留风险，撤离复测后恢复</div></div>
+      <div><img class="media" src="sim/poster_s4_sharp_avoid.png" alt="场景4"><div class="cap">场景 4：锐利螺丝刀 Box-SDF 绕避笔记本电脑</div></div>
+    </div>
+  </section>
+</div></body></html>

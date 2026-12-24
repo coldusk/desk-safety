@@ -1,0 +1,22 @@
+{
+  "layout": "lidded_cup_clarify",
+  "command": "把带盖水杯放到电脑左边",
+  "single_arm_3d_astar": {
+    "label": "单臂 6-DOF 3D A* 绕行（队友模块）",
+    "completed": true,
+    "nofly_violations": 0,
+    "max_tilt_deg": 2.83,
+    "max_err_mm": 2.23,
+    "duration_s": 10.64,
+    "path_length_m": 0.7788
+  },
+  "dual_arm_cross_dual": {
+    "label": "双臂 CRoSS-Dual 移障+巡航（本项目模块）",
+    "completed": true,
+    "nofly_violations": 0,
+    "max_tilt_deg": 5.6,
+    "max_err_mm": 0.0,
+    "duration_s": 9.34,
+    "min_elec_clearance_m": 0.0978
+  }
+}

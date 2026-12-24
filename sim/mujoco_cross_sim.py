@@ -321,6 +321,8 @@ def run_single_episode(
     render_stride: int = 4,
     render_size: tuple[int, int] = (1280, 720),
     scenario_tag: str = "s1_laptop",
+    max_speed_override: float | None = None,
+    cbf_pad_override: float | None = None,
 ) -> dict[str, Any]:
     import mujoco
 
@@ -429,7 +431,9 @@ def run_single_episode(
 
     dt = 0.02
     # 合理分层速度：无规则 0.18 m/s | 满液极低速 0.030 m/s | 单臂贴禁区绕行 0.048 m/s | 移障清空后高效巡航 0.095 m/s
-    if mode == "collision_only":
+    if max_speed_override is not None:
+        max_speed = float(max_speed_override)
+    elif mode == "collision_only":
         max_speed = 0.180
     elif is_full:
         max_speed = 0.030
@@ -437,6 +441,7 @@ def run_single_episode(
         max_speed = 0.095
     else:
         max_speed = 0.048
+    cbf_pad = 0.010 if cbf_pad_override is None else float(cbf_pad_override)
     cruise_z = 0.585
 
     trace_t, trace_tilt, trace_speed, trace_dist = [], [], [], []
@@ -611,7 +616,7 @@ def run_single_episode(
                 cur_boxes.append((box_xy, BOX_AVOID_HALF))
             vel, brake_m = _cbf_filter_multi_boxes(
                 cup_pos[:2], vel_nom, cur_boxes,
-                alpha=4.5, max_decel=0.06 if is_full else 0.12, pad=0.010,
+                alpha=4.5, max_decel=0.06 if is_full else 0.12, pad=cbf_pad,
                 prefer_side=1.0,
             )
         else:
@@ -880,11 +885,59 @@ def run_benchmark(trials: int = 20, out_dir: Path | None = None, render_demo: bo
     return summary_payload
 
 
+def load_editor_layout_for_dual_arm(layout_path: str | Path) -> dict[str, Any]:
+    """将 3D 布局编辑器（sim_editor.py）保存的布局 JSON 映射到双臂 CRoSS-Dual 仿真工作区。"""
+    p = Path(layout_path)
+    data = json.loads(p.read_text(encoding="utf-8-sig"))
+    objs = data.get("objects") or []
+
+    def _map_xy(pos: list[float]) -> tuple[float, float]:
+        ex, ey = float(pos[0]), float(pos[1])
+        tx = max(0.36, min(0.60, 0.46 + ey * 0.5))
+        ty = max(-0.26, min(0.24, -ex * 0.85))
+        return (round(tx, 4), round(ty, 4))
+
+    cup_xy = (0.46, -0.22)
+    elec_xy = (0.46, 0.00)
+    scenario_tag = "s1_laptop"
+    for o in objs:
+        cat = str(o.get("category", "")).lower()
+        pos = o.get("pos") or [0.0, 0.0]
+        if cat in ("cup", "lidded_cup", "bottle", "bowl"):
+            cup_xy = _map_xy(pos)
+        elif cat == "power_strip":
+            elec_xy = _map_xy(pos)
+            scenario_tag = "s2_power_strip"
+        elif o.get("electrical") or cat in ("laptop", "monitor", "keyboard"):
+            elec_xy = _map_xy(pos)
+    goal_xy = (elec_xy[0], round(max(-0.24, min(0.24, elec_xy[1] + (0.20 if cup_xy[1] <= elec_xy[1] else -0.20))), 4))
+    return {
+        "layout_name": data.get("name", p.stem),
+        "default_command": data.get("default_command", "把水杯放到电脑左边"),
+        "cup_xy": cup_xy,
+        "elec_xy": elec_xy,
+        "goal_xy": goal_xy,
+        "scenario_tag": scenario_tag,
+    }
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description="运行 MuJoCo 多场景 Box-SDF 高清双臂安全仿真")
     parser.add_argument("--trials", type=int, default=20)
+    parser.add_argument("--layout", type=str, default="", help="可选：直接载入 sim_editor.py 保存的布局 JSON 运行双臂 CRoSS-Dual 仿真")
     parser.add_argument("--no-render", action="store_true")
     args = parser.parse_args()
+    if args.layout:
+        cfg = load_editor_layout_for_dual_arm(args.layout)
+        res = run_single_episode(
+            "cross_dual", cfg["cup_xy"], cfg["elec_xy"], cfg["goal_xy"],
+            render_dir=None if args.no_render else (ROOT / "results" / "sim" / "frames"),
+            scenario_tag=cfg["scenario_tag"],
+        )
+        out = {k: v for k, v in res.items() if k != "trace"}
+        out["layout"] = cfg["layout_name"]
+        print(json.dumps(out, ensure_ascii=False, indent=2))
+        return
     summary = run_benchmark(trials=args.trials, render_demo=not args.no_render)
     print(json.dumps(summary, ensure_ascii=False, indent=2))
 
