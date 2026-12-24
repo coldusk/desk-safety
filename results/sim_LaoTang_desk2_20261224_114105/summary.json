@@ -1,0 +1,71 @@
+{
+  "layout": "LaoTang_desk2",
+  "command": "先把小刀放在牢唐手办前面，然后把手办放在盒子上面",
+  "is_multistep": true,
+  "status": "ready_for_review",
+  "source": "sim_ground_truth",
+  "executed": true,
+  "blocked_reasons": [],
+  "clarifications": [],
+  "nofly_zones": 0,
+  "obstacle_zones": 4,
+  "max_tilt_limit_deg": 45.0,
+  "safe_path_metrics": {
+    "length_m": 0.5225,
+    "nofly_violation_points": 0,
+    "violates_nofly": false,
+    "min_electrical_clearance_m": null
+  },
+  "naive_path_metrics": {
+    "length_m": 0.5225,
+    "nofly_violation_points": 0,
+    "violates_nofly": false,
+    "min_electrical_clearance_m": null
+  },
+  "execution": {
+    "steps": 375,
+    "grasp_yaw_deg": null,
+    "max_ik_error_mm": 2.25,
+    "max_transport_tilt_deg": 3.58,
+    "max_all_phase_tilt_deg": 4.73,
+    "final_target_tilt_deg": 0.02,
+    "min_transport_elec_clearance_m": 0.0988,
+    "all_phase_visual_nofly_violations": 0,
+    "final_target_pos_3d": [
+      -0.268,
+      -0.0497,
+      0.1254
+    ],
+    "goal_place_pos_3d": [
+      -0.274,
+      -0.045,
+      0.1279
+    ],
+    "placement_error_m": 0.0076
+  },
+  "multistep_summaries": [
+    {
+      "step": 1,
+      "command": "把小刀放在牢唐手办前面",
+      "target_id": "knife1",
+      "destination_id": "anime_figure1",
+      "grasp_yaw_deg": -20.7,
+      "placement_error_m": 0.0093,
+      "final_target_tilt_deg": 0.19,
+      "visual_nofly_violations": 0
+    },
+    {
+      "step": 2,
+      "command": "把手办放在盒子上面",
+      "target_id": "anime_figure1",
+      "destination_id": "box1",
+      "grasp_yaw_deg": null,
+      "placement_error_m": 0.0076,
+      "final_target_tilt_deg": 0.02,
+      "visual_nofly_violations": 0
+    }
+  ],
+  "run_dir": "D:\\专业工程训练\\desk-safety\\results\\sim_LaoTang_desk2_20261224_114105",
+  "report_html": "D:\\专业工程训练\\desk-safety\\results\\sim_LaoTang_desk2_20261224_114105\\report.html",
+  "gif": "D:\\专业工程训练\\desk-safety\\results\\sim_LaoTang_desk2_20261224_114105\\demo.gif"
+}

@@ -86,8 +86,12 @@ def build_safety_config_3d(
     """将 desk-safety 输出的结构化 constraints[] 映射为 3D 禁行区与运动限制。"""
     cfg = SafetyConfig3D()
     target_info = objects_3d.get(target_id) if target_id else None
-    # 将目标自身半径也计入安全边界，确保水杯外壁不擦碰障碍
-    target_r = max(target_info["size"][0], target_info["size"][1]) if target_info else 0.035
+    # 按目标有效夹持半径计入安全边界（避免细长小刀的长边把小型障碍物过度膨胀成巨柱）
+    if target_info:
+        thx, thy = float(target_info["size"][0]), float(target_info["size"][1])
+        target_r = min(0.045, 0.5 * (thx + thy))
+    else:
+        target_r = 0.035
 
     nofly_by_obj: dict[str, ZoneBox3D] = {}
     obs_by_obj: dict[str, ZoneBox3D] = {}
@@ -112,12 +116,16 @@ def build_safety_config_3d(
         hx, hy, hz = o3d["size"]
         sim_id = o3d["sim_id"]
 
-        # 1. 上方禁行规则（如 LIQUID_ELECTRICAL 等带 forbidden_relation == "above" 的任意规则）
+        # 1. 上方禁行规则（如 LIQUID_ELECTRICAL / SHARP_CLEARANCE 等带 forbidden_relation == "above" 的任意规则）
         if params.get("forbidden_relation") == "above":
             clear = float(params.get("min_clearance_m", 0.15))
-            # C-Space 规划膨胀边界（计入水杯与夹爪半宽，确保实体与夹爪远离物理禁行区）
-            margin = max(0.06, min(clear, 0.15) * 0.55) + target_r * 0.6
-            # Workspace 物理红色禁行柱（电子设备真实轮廓 + 2.5cm 警戒边）
+            # C-Space 规划膨胀边界：对小体积易碎障碍适当收敛，防止相邻物体禁行区粘连锁死路径
+            is_small_obj = max(hx, hy) <= 0.045
+            if is_small_obj and rule_id == "SHARP_CLEARANCE":
+                margin = max(0.048, min(clear, 0.12) * 0.45) + target_r * 0.45
+            else:
+                margin = max(0.06, min(clear, 0.15) * 0.55) + target_r * 0.6
+            # Workspace 物理红色禁行柱（障碍物真实轮廓 + 2.5cm 警戒边）
             vis_margin = 0.025
             zone = ZoneBox3D(
                 rule_id=rule_id,

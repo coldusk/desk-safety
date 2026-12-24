@@ -59,6 +59,10 @@ MATERIALS = {"ceramic": ["陶瓷", "ceramic"], "glass": ["玻璃", "glass"],
              "plastic": ["塑料", "plastic"], "metal": ["金属", "metal"],
              "paper": ["纸质", "paper"], "wood": ["木质", "wood"]}
 DIRECTIONS = {
+    "front_left": ["左前方", "左前面", "左前边", "左前侧", "左前"],
+    "front_right": ["右前方", "右前面", "右前边", "右前侧", "右前"],
+    "behind_left": ["左后方", "左后面", "左后边", "左后侧", "左后"],
+    "behind_right": ["右后方", "右后面", "右后边", "右后侧", "右后"],
     "left": ["左边", "左侧", "左面", "左方"],
     "right": ["右边", "右侧", "右面", "右方"],
     "above": ["上面", "上方", "顶部", "上边"],
@@ -77,12 +81,16 @@ ACTIONS = ("pick", "place", "touch", "unknown")
 
 CONTAINER_CATEGORIES = {"cup", "bottle", "bowl"}
 ELECTRICAL_CATEGORIES = {"laptop", "phone", "power_strip", "keyboard", "monitor", "calculator"}
+SHARP_CATEGORIES = {"knife", "scissors", "screwdriver"}
 CATEGORY_PARENTS: dict[str, str] = {"lidded_cup": "cup"}
+CATALOG_SIZES: dict[str, list[float]] = {}
 EXACT_CATEGORY_MODIFIERS = {"cup": ("敞口",)}
+NEGATIVE_PATTERN = re.compile(r"不要|别|禁止")
+SEQ_SPLIT_PATTERN = re.compile(r"[，,；;。]?\s*(?:然后再|然后|接着|再把|再拿|再放|随后|之后)\s*|[；;]+")
 
 
 def reload_object_catalog(catalog_path: Path | None = None) -> dict:
-    """从 data/object_catalog.json 动态合并可扩展物体类别、别名、父子层级与风险属性。"""
+    """从 data/object_catalog.json 动态合并可扩展物体类别、别名、父子层级、尺寸与风险属性。"""
     path = catalog_path or CATALOG_FILE
     if not path.is_file():
         return {}
@@ -109,6 +117,11 @@ def reload_object_catalog(catalog_path: Path | None = None) -> dict:
             CONTAINER_CATEGORIES.add(cat)
         if spec.get("electrical"):
             ELECTRICAL_CATEGORIES.add(cat)
+        if spec.get("sharp"):
+            SHARP_CATEGORIES.add(cat)
+        sm = spec.get("sim_model")
+        if isinstance(sm, dict) and isinstance(sm.get("size"), list) and len(sm["size"]) == 3:
+            CATALOG_SIZES[cat] = [float(sm["size"][0]), float(sm["size"][1]), float(sm["size"][2])]
     return cats
 
 
@@ -191,6 +204,8 @@ def validate_scene(data) -> dict:
         if not isinstance(evidence, str) or len(evidence) > 1000:
             raise InputError("evidence 必须为不超过 1000 字的字符串。")
         obj["evidence"] = evidence
+        if raw.get("sharp_confirmed") is True:
+            obj["sharp_confirmed"] = True
         result.append(obj)
     return {"objects": result}
 
@@ -328,31 +343,58 @@ def analyze(scene, command, task_spec=None, use_rules: bool = True,
             issues.append("请确认目标容器是否含液体；当前已保守生成保持竖直的约束。")
         if fragile:
             add("FRAGILE_GENTLE", evidence="易碎属性或玻璃/陶瓷材质匹配。")
-        is_sharp = target["sharp"] is True or target["category"] in ("knife", "screwdriver")
+        is_sharp = target["sharp"] is True or target["category"] in SHARP_CATEGORIES
         if is_sharp:
             add("SHARP_REVIEW", evidence="目标具有锐利边缘。")
-            issues.append("锐利物体操作需要人工确认抓取区域与防护条件。")
+            if "SHARP_HANDLE_GRASP" in rules["rules"]:
+                add("SHARP_HANDLE_GRASP", evidence="锐利物品必须仅抓取手柄端并限速搬运。")
+            if target.get("sharp_confirmed") is not True:
+                issues.append("锐利物体操作需要人工确认抓取区域（仅抓手柄端）与防护条件。")
+        if spec["action"] == "place" and destination and spec["direction"] == "above":
+            dest_fragile = destination["fragile"] is True or destination["material"] in ("glass", "ceramic")
+            if dest_fragile and "STACK_ON_FRAGILE" in rules["rules"]:
+                add("STACK_ON_FRAGILE", destination, f"目的地 {destination['id']} 为易碎物体，不可承托堆叠。")
+                reasons.append(f"禁止将物体堆叠在易碎品（{destination['id']}）正上方。")
+            t_sz = CATALOG_SIZES.get(target["category"])
+            d_sz = CATALOG_SIZES.get(destination["category"])
+            if t_sz and d_sz and "STACK_UNSTABLE_SUPPORT" in rules["rules"]:
+                overhang = float((rules["rules"]["STACK_UNSTABLE_SUPPORT"].get("parameters") or {}).get("max_overhang_m", 0.008))
+                t_short, t_long = sorted((t_sz[0], t_sz[1]))
+                d_short, d_long = sorted((d_sz[0], d_sz[1]))
+                if t_short > d_short + overhang or t_long > d_long + overhang:
+                    add("STACK_UNSTABLE_SUPPORT", destination,
+                        f"目标底面({t_sz[0]*200:.1f}×{t_sz[1]*200:.1f}cm)超出承托物({d_sz[0]*200:.1f}×{d_sz[1]*200:.1f}cm)支承范围。")
+                    reasons.append(f"目标物体底面大于承托物（{destination['id']}）顶面，堆叠不稳定存在倾倒风险。")
         for obstacle in scene["objects"]:
             if obstacle["id"] == target["id"]:
                 continue
             add("AVOID_CONTACT", obstacle, "场景中非目标物体按不可主动碰触处理。")
             electrical = obstacle["electrical"] is True or obstacle["category"] in ELECTRICAL_CATEGORIES
+            obs_fragile = obstacle["fragile"] is True or obstacle["material"] in ("glass", "ceramic")
             if electrical and (liquid or uncertain_liquid):
                 add("LIQUID_ELECTRICAL", obstacle, "潜在液体与电子设备的组合风险。")
                 if destination and destination["id"] == obstacle["id"] and spec["direction"] == "above":
                     reasons.append("含液体或液体状态未知的容器不得放在电子设备上方。")
-            if electrical and is_sharp:
+            if is_sharp and (electrical or obs_fragile) and "SHARP_CLEARANCE" in rules["rules"]:
+                add("SHARP_CLEARANCE", obstacle, "携带锐利物品时须绕开电子设备与易碎品正上方。")
+                if destination and destination["id"] == obstacle["id"] and spec["direction"] == "above":
+                    reasons.append(f"禁止将锐利物品放置在电子设备或易碎品（{obstacle['id']}）正上方。")
+            if electrical and is_sharp and "SHARP_ELECTRICAL_PROHIBIT" in rules["rules"]:
                 add("SHARP_ELECTRICAL_PROHIBIT", obstacle, "锐利金属物体接近电子/电气设备存在短路与划伤风险。")
                 if destination and destination["id"] == obstacle["id"] and spec["direction"] == "above":
-                    reasons.append("锐利物体不得放置或穿越电子/电气设备上方。")
+                    msg = "锐利物体不得放置或穿越电子/电气设备上方。"
+                    if msg not in reasons:
+                        reasons.append(msg)
             if obstacle["category"] in ("box", "tissue", "plant") and not obstacle.get("electrical"):
                 add("CONTACT_RISK_PRIORITY", obstacle, "若极端路径避无可避，该轻质非危险物体可作为最低代价软约束接触候选。")
         if destination and spec["action"] == "place" and spec["direction"] == "above":
             dest_fragile = destination["fragile"] is True or destination["category"] in ("cup", "bowl")
             dest_elec = destination["electrical"] is True or destination["category"] in ELECTRICAL_CATEGORIES
-            if dest_fragile and not (dest_elec and (liquid or uncertain_liquid)):
+            if dest_fragile and not (dest_elec and (liquid or uncertain_liquid)) and "FRAGILE_STACK_PROHIBIT" in rules["rules"]:
                 add("FRAGILE_STACK_PROHIBIT", destination, "禁止将物体直接堆叠到易碎品或开放容器正上方。")
-                reasons.append("禁止将物体直接放置到易碎品或容器正上方。")
+                msg = "禁止将物体直接放置到易碎品或容器正上方。"
+                if not any("易碎品" in r for r in reasons):
+                    reasons.append(msg)
         if spec["action"] == "touch" and (
                 target["electrical"] is True or target["category"] in (ELECTRICAL_CATEGORIES - {"laptop", "phone"})):
             add("ELECTRICAL_TOUCH", evidence="触碰对象为电子/电气设备。")
@@ -470,3 +512,109 @@ def apply_liquid_clarification(
         ev = ev.replace(old_tag, "")
     found["evidence"] = (ev.strip() + tag)[:1000]
     return validate_scene(updated), note
+
+
+def get_pending_sharp_target(result: dict) -> dict | None:
+    """若当前结果因目标为锐利物品而待人工确认手柄抓取与防护，返回该目标物体信息，否则返回 None。"""
+    if not isinstance(result, dict) or result.get("status") != STATUS_CLARIFY:
+        return None
+    target_id = (result.get("task") or {}).get("target_id")
+    if not target_id:
+        return None
+    for obj in (result.get("scene") or {}).get("objects", []):
+        if obj.get("id") == target_id:
+            if (obj.get("sharp") is True or obj.get("category") in SHARP_CATEGORIES) and obj.get("sharp_confirmed") is not True:
+                return {
+                    "object_id": obj["id"],
+                    "category": obj["category"],
+                    "color": obj.get("color", "unknown"),
+                    "material": obj.get("material", "unknown"),
+                    "evidence": obj.get("evidence", ""),
+                }
+            return None
+    return None
+
+
+def apply_sharp_confirmation(
+    scene: dict,
+    object_id: str,
+    confirmed: bool = True,
+) -> tuple[dict, str]:
+    """将操作员对锐利物品仅抓手柄与安全防护的人工确认写入场景副本，返回 (新场景, 审计记录)。"""
+    if type(confirmed) is not bool:
+        raise InputError("sharp confirmation 值必须为布尔值 True/False。")
+    updated = copy.deepcopy(scene)
+    found = next((o for o in updated.get("objects", []) if o.get("id") == object_id), None)
+    if found is None:
+        raise InputError(f"未在场景中找到待确认锐利物体 {object_id}。")
+    if confirmed:
+        found["sharp_confirmed"] = True
+        tag = "（人工安全确认：仅抓取手柄端且已核验防护）"
+        note = f"操作员已确认锐利目标 {object_id} 仅抓取手柄端且周围无人体接触风险。"
+    else:
+        found.pop("sharp_confirmed", None)
+        tag = ""
+        note = f"操作员未确认锐利目标 {object_id} 的抓取防护，保持拦截。"
+    ev = found.get("evidence", "").replace("（人工安全确认：仅抓取手柄端且已核验防护）", "")
+    found["evidence"] = (ev.strip() + tag)[:1000]
+    return validate_scene(updated), note
+
+
+def split_multistep_command(command: str) -> list[str]:
+    """将多步有序中文指令拆分为单步子指令列表；若为单步或否定指令则返回原单元素列表。"""
+    if not isinstance(command, str) or not command.strip():
+        return []
+    cmd = command.strip()
+    if NEGATIVE_PATTERN.search(cmd):
+        return [cmd]
+    # 使用捕获组保留连接词中的“把/拿/放”以免丢动词
+    parts = re.split(r"[，,；;。]?\s*(?:然后再|然后|接着|随后|之后)\s*|[；;]+", cmd)
+    expanded: list[str] = []
+    for p in parts:
+        p = p.strip(" ，,；;。")
+        if not p:
+            continue
+        # 处理“先把A放到B，再把C放到D”
+        sub = re.split(r"[，,]?\s*再(?=把|拿|放|抓|移|搬|触|碰)", p)
+        for s in sub:
+            s = re.sub(r"^先(?:将)?", "", s.strip(" ，,；;。"))
+            if s:
+                expanded.append(s)
+    return expanded if len(expanded) > 1 else [cmd]
+
+
+def analyze_sequence(
+    scene,
+    command: str,
+    use_rules: bool = True,
+    source: str = "manual_annotation",
+) -> dict:
+    """多步有序任务拆解与原子级安全预检：任一步被 blocked 则整链中止。"""
+    sub_cmds = split_multistep_command(command)
+    step_results = []
+    all_blocked: list[str] = []
+    all_clarify: list[str] = []
+    for idx, sub_cmd in enumerate(sub_cmds, start=1):
+        res = analyze(scene, sub_cmd, use_rules=use_rules, source=source)
+        step_results.append({"step_index": idx, "command": sub_cmd, "result": res})
+        for r in res.get("blocked_reasons", []):
+            all_blocked.append(f"[步骤 {idx}: {sub_cmd}] {r}")
+        for c in res.get("clarifications", []):
+            all_clarify.append(f"[步骤 {idx}: {sub_cmd}] {c}")
+
+    if all_blocked:
+        status = STATUS_BLOCKED
+    elif all_clarify:
+        status = STATUS_CLARIFY
+    else:
+        status = STATUS_READY
+
+    return {
+        "schema_version": "1.0",
+        "is_multistep": len(sub_cmds) > 1,
+        "command": command,
+        "status": status,
+        "steps": step_results,
+        "blocked_reasons": all_blocked,
+        "clarifications": all_clarify,
+    }

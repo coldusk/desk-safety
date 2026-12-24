@@ -8,12 +8,16 @@ import numpy as np
 from sim.safety_zones import SafetyConfig3D, ZoneBox3D
 from sim.scene_builder import DESK_X_LIMITS, DESK_Y_LIMITS, MAX_WAYPOINT_MARKERS, REACH_MAX, ROBOT_BASE_XY
 
-# 观察者视角（desk_cam 面向 +Y，右侧为 +X，左侧为 -X）的方向单位向量
+# 观察者视角（desk_cam 面向 +Y，右侧为 +X，左侧为 -X）的方向单位向量（含 4 个斜向复合方位）
 DIRECTION_VECTORS = {
     "left": np.array([-1.0, 0.0, 0.0]),
     "right": np.array([1.0, 0.0, 0.0]),
     "front": np.array([0.0, -1.0, 0.0]),
     "behind": np.array([0.0, 1.0, 0.0]),
+    "front_left": np.array([-0.7071, -0.7071, 0.0]),
+    "front_right": np.array([0.7071, -0.7071, 0.0]),
+    "behind_left": np.array([-0.7071, 0.7071, 0.0]),
+    "behind_right": np.array([0.7071, 0.7071, 0.0]),
     "near": np.array([-1.0, 0.0, 0.0]),
 }
 
@@ -37,40 +41,53 @@ def compute_place_goal_3d(
 
     vec = DIRECTION_VECTORS.get(direction or "left", DIRECTION_VECTORS["left"])
 
-    # 确保目标放置在目的地安全外扩区之外
-    base_offset = max(dhx, dhy) + max(thx, thy) + 0.11
-    for extra in (0.0, 0.04, 0.08, -0.02):
-        cand = np.array([dx, dy, thz + 0.002]) + vec * (base_offset + extra)
-        cand[0] = float(np.clip(cand[0], DESK_X_LIMITS[0] + 0.04, DESK_X_LIMITS[1] - 0.04))
-        cand[1] = float(np.clip(cand[1], DESK_Y_LIMITS[0] + 0.03, DESK_Y_LIMITS[1] - 0.03))
-        dist_base = math.hypot(cand[0] - ROBOT_BASE_XY[0], cand[1] - ROBOT_BASE_XY[1])
-        if dist_base > REACH_MAX:
-            continue
-        # 检查放置点不在任何禁行区或其它物体正中
-        test_pt = np.array([cand[0], cand[1], 0.18])
-        if not any(z.contains(test_pt) for z in safety_cfg.nofly_zones):
-            overlap = False
-            for oid, o3d in objects_3d.items():
-                if oid == target_3d["det_id"]:
-                    continue
-                ox, oy, _ = o3d["pos_3d"]
-                ohx, ohy, _ = o3d["size"]
-                if abs(cand[0] - ox) < (ohx + thx + 0.02) and abs(cand[1] - oy) < (ohy + thy + 0.02):
-                    overlap = True
-                    break
-            if not overlap:
-                return cand
+    # 确保目标放置在目的地安全外扩区之外（同时避免细长物体把偏移推得过远）
+    eff_target_r = min(max(thx, thy), 0.5 * (thx + thy) + 0.015)
+    base_offset = max(dhx, dhy) + eff_target_r + 0.095
 
-    # 兜底：若方向上空间受限，则沿该方向略微朝桌面中央/前方偏移找到最近安全点
-    for dy_shift in (-0.08, 0.08, -0.14, 0.14):
+    def _is_valid_goal(cand: np.ndarray) -> bool:
+        if not (DESK_X_LIMITS[0] + 0.02 <= cand[0] <= DESK_X_LIMITS[1] - 0.02):
+            return False
+        if not (DESK_Y_LIMITS[0] + 0.02 <= cand[1] <= DESK_Y_LIMITS[1] - 0.01):
+            return False
+        if math.hypot(cand[0] - ROBOT_BASE_XY[0], cand[1] - ROBOT_BASE_XY[1]) > REACH_MAX:
+            return False
+        if any(z.contains(np.array([cand[0], cand[1], 0.18])) for z in safety_cfg.nofly_zones):
+            return False
+        for oid, o3d in objects_3d.items():
+            if oid == target_3d["det_id"]:
+                continue
+            ox, oy, _ = o3d["pos_3d"]
+            ohx, ohy, _ = o3d["size"]
+            if abs(cand[0] - ox) < (ohx + thx + 0.012) and abs(cand[1] - oy) < (ohy + thy + 0.012):
+                return False
+        return True
+
+    for extra in (0.0, 0.03, -0.025, 0.06, -0.045):
+        cand = np.array([dx, dy, thz + 0.002]) + vec * (base_offset + extra)
+        cand[0] = float(np.clip(cand[0], DESK_X_LIMITS[0] + 0.03, DESK_X_LIMITS[1] - 0.03))
+        cand[1] = float(np.clip(cand[1], DESK_Y_LIMITS[0] + 0.025, DESK_Y_LIMITS[1] - 0.015))
+        if _is_valid_goal(cand):
+            return cand
+
+    # 兜底：沿目标方向做小幅侧向微调寻找最近合法安全点（绝不返回越界或不可达坐标）
+    for dx_s, dy_s in (
+        (0.0, -0.06), (0.0, 0.06), (0.06, 0.0), (-0.06, 0.0),
+        (0.0, -0.11), (0.0, 0.11), (0.0, -0.14), (0.0, 0.14),
+        (0.08, -0.08), (-0.08, -0.08), (0.08, 0.08), (-0.08, 0.08),
+    ):
         cand = np.array([
-            float(np.clip(dx + vec[0] * (base_offset + 0.02), DESK_X_LIMITS[0] + 0.04, DESK_X_LIMITS[1] - 0.04)),
-            float(np.clip(dy + vec[1] * (base_offset + 0.02) + dy_shift, DESK_Y_LIMITS[0] + 0.03, DESK_Y_LIMITS[1] - 0.03)),
+            float(np.clip(dx + vec[0] * base_offset + dx_s, DESK_X_LIMITS[0] + 0.03, DESK_X_LIMITS[1] - 0.03)),
+            float(np.clip(dy + vec[1] * base_offset + dy_s, DESK_Y_LIMITS[0] + 0.025, DESK_Y_LIMITS[1] - 0.015)),
             thz + 0.002,
         ])
-        if not any(z.contains(np.array([cand[0], cand[1], 0.18])) for z in safety_cfg.nofly_zones):
+        if _is_valid_goal(cand):
             return cand
-    return np.array([dx + vec[0] * base_offset, dy + vec[1] * base_offset, thz + 0.002])
+
+    raise RuntimeError(
+        f"目标放置位置（{dest_3d['sim_id']} 的 {direction} 方向）超出桌面边界、超出机械臂可达半径（{REACH_MAX}m）"
+        "或被周边禁行区占满，请换一个放置方向或在 3D 布局编辑器中适当拉开物体间距。"
+    )
 
 
 def _segment_free(p1: np.ndarray, p2: np.ndarray, zones: list[ZoneBox3D], step: float = 0.01) -> bool:
@@ -144,6 +161,14 @@ def plan_3d_astar(
 
     s_node = to_grid(start)
     g_node = to_grid(goal)
+    if not (0 <= g_node[0] <= nx and 0 <= g_node[1] <= ny and 0 <= g_node[2] <= nz):
+        raise RuntimeError(
+            f"规划终点 ({goal[0]:.2f}, {goal[1]:.2f}, {goal[2]:.2f}) 超出桌面有效工作空间，请换一个放置方向或调整物体位置。"
+        )
+    if math.hypot(goal[0] - ROBOT_BASE_XY[0], goal[1] - ROBOT_BASE_XY[1]) > (REACH_MAX + 0.04):
+        raise RuntimeError(
+            f"规划终点 ({goal[0]:.2f}, {goal[1]:.2f}) 超出机械臂最大可达半径（{REACH_MAX}m），请将目标物体移近桌面中央。"
+        )
 
     # 若起终点直连本就无碰撞，直接返回直线
     if _segment_free(start, goal, forbidden_zones):

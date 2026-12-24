@@ -234,6 +234,60 @@ class SimulationTests(unittest.TestCase):
         self.assertIsNone(err_open)
         self.assertEqual(obj_open["id"], "cup1")
 
+    def test_sharp_tool_handle_grasp_and_yaw_alignment(self):
+        from run_sim import run_simulation
+        layout_path = ROOT / "data/sim_layouts/sharp_tool_safety.json"
+        with tempfile.TemporaryDirectory() as td:
+            out_dir = Path(td)
+            # 1. 未确认锋利物安全 -> needs_clarification，机械臂不运动
+            s0 = run_simulation(layout_path, "把小刀放到盒子左边", output_dir=out_dir)
+            self.assertEqual(s0["status"], "needs_clarification")
+            self.assertFalse(s0["executed"])
+
+            # 2. 确认仅抓手柄 -> 自动对齐旋转 35° 小刀的短边偏航角并绕开电脑/手办安全收纳
+            s_ok = run_simulation(layout_path, "把小刀放到盒子左边", confirm_sharp="yes", record=True, output_dir=out_dir)
+            self.assertEqual(s_ok["status"], "ready_for_review")
+            self.assertTrue(s_ok["executed"])
+            self.assertIsNotNone(s_ok["execution"]["grasp_yaw_deg"])
+            self.assertEqual(s_ok["execution"]["all_phase_visual_nofly_violations"], 0)
+            self.assertLess(s_ok["execution"]["placement_error_m"], 0.05)
+
+    def test_multistep_atomic_precheck_and_continuous_execution(self):
+        from run_sim import run_simulation
+        fixture = {
+            "name": "multistep_fixture",
+            "objects": [
+                {"id": "cup1", "category": "cup", "color": "white", "material": "ceramic",
+                 "contains_liquid": True, "fill_level": "partial", "fragile": True, "electrical": False, "pos": [0.26, 0.04]},
+                {"id": "pc1", "category": "laptop", "color": "silver", "material": "metal",
+                 "contains_liquid": False, "fill_level": "empty", "fragile": False, "electrical": True, "pos": [0.0, 0.14]},
+                {"id": "box1", "category": "box", "color": "red", "material": "paper",
+                 "contains_liquid": False, "fill_level": "empty", "fragile": False, "electrical": False, "pos": [-0.24, -0.06]},
+                {"id": "tissue1", "category": "tissue", "color": "white", "material": "paper",
+                 "contains_liquid": False, "fill_level": "empty", "fragile": False, "electrical": False,
+                 "pos": [0.22, -0.10], "rot": [0, 0, 90]},
+            ],
+        }
+        with tempfile.TemporaryDirectory() as td:
+            out_dir = Path(td)
+            lf = out_dir / "multistep_fixture.json"
+            lf.write_text(json.dumps(fixture, ensure_ascii=False), encoding="utf-8")
+
+            # 1. 原子级预检：第 2 步放抽纸到小纸盒上（不稳定堆叠）-> 整链 blocked，第 1 步也不执行！
+            s_blk = run_simulation(lf, "先把水杯放到电脑左边，再把抽纸放到盒子上", output_dir=out_dir)
+            self.assertTrue(s_blk["is_multistep"])
+            self.assertEqual(s_blk["status"], "blocked")
+            self.assertFalse(s_blk["executed"])
+
+            # 2. 两步均安全（含旋转 90° 抽纸盒偏航角自适应抓取）-> 连续执行两段抓放并生成完整轨迹与 GIF
+            s_ok = run_simulation(lf, "先把水杯放到电脑左边，再把抽纸放到电脑前面", record=True, output_dir=out_dir)
+            self.assertTrue(s_ok["is_multistep"])
+            self.assertEqual(s_ok["status"], "ready_for_review")
+            self.assertTrue(s_ok["executed"])
+            self.assertEqual(len(s_ok["multistep_summaries"]), 2)
+            self.assertEqual(s_ok["execution"]["all_phase_visual_nofly_violations"], 0)
+            self.assertTrue(Path(s_ok["gif"]).is_file())
+
 
 if __name__ == "__main__":
     unittest.main()

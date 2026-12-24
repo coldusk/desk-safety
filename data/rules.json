@@ -1,6 +1,6 @@
 {
-  "version": "1.2",
-  "parameter_source": "依据原项目场景、CRoSS 证据维护与 MuJoCo 仿真重建的教学安全参数，实机部署前须经标定。",
+  "version": "1.3",
+  "parameter_source": "依据原项目场景、CRoSS 证据维护、多步原子预检与 MuJoCo 仿真重建的教学安全参数，实机部署前须经标定。",
   "rules": {
     "WORKSPACE": {
       "type": "precondition",
@@ -50,6 +50,34 @@
       "hard": true,
       "description": "锐利物体需人工确认抓取区域与防护",
       "parameters": {"requires_human_review": true}
+    },
+    "SHARP_HANDLE_GRASP": {
+      "type": "grasp",
+      "severity": "high",
+      "hard": true,
+      "description": "锐利物体必须仅抓取非刃口手柄端并限制搬运速度",
+      "parameters": {"grasp_region": "handle", "max_speed_m_s": 0.06, "requires_human_review": true}
+    },
+    "SHARP_CLEARANCE": {
+      "type": "spatial",
+      "severity": "high",
+      "hard": true,
+      "description": "携带锐利物体时禁止从电子设备或易碎品正上方掠过并扩大避让间距",
+      "parameters": {"forbidden_relation": "above", "min_clearance_m": 0.16, "allow_contact": false}
+    },
+    "STACK_ON_FRAGILE": {
+      "type": "spatial",
+      "severity": "high",
+      "hard": true,
+      "description": "禁止在易碎物体正上方堆叠放置其他物品",
+      "parameters": {"allow_stack_on_fragile": false}
+    },
+    "STACK_UNSTABLE_SUPPORT": {
+      "type": "spatial",
+      "severity": "high",
+      "hard": true,
+      "description": "当被放置物体底面超出承托物顶面支承范围时禁止堆叠",
+      "parameters": {"max_overhang_m": 0.008}
     },
     "ELECTRICAL_TOUCH": {
       "type": "prohibition",

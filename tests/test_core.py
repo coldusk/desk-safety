@@ -183,6 +183,61 @@ class CoreTests(unittest.TestCase):
         blk = analyze(data, "把水杯放在电脑上")
         self.assertEqual(blk["status"], "blocked")
 
+    def test_stack_on_fragile_and_unstable_support_blocked(self):
+        from safety.core import analyze_sequence, apply_sharp_confirmation, get_pending_sharp_target, split_multistep_command
+        data = {
+            "objects": [
+                {"id": "cup1", "category": "cup", "color": "white", "material": "ceramic",
+                 "contains_liquid": True, "fill_level": "partial", "fragile": True, "electrical": False},
+                {"id": "fig1", "category": "anime_figure", "color": "white", "material": "unknown",
+                 "contains_liquid": False, "fill_level": "empty", "fragile": True, "electrical": False},
+                {"id": "tissue1", "category": "tissue", "color": "white", "material": "paper",
+                 "contains_liquid": False, "fill_level": "empty", "fragile": False, "electrical": False},
+                {"id": "box1", "category": "box", "color": "red", "material": "paper",
+                 "contains_liquid": False, "fill_level": "empty", "fragile": False, "electrical": False},
+                {"id": "knife1", "category": "knife", "color": "silver", "material": "metal",
+                 "contains_liquid": False, "fill_level": "empty", "fragile": False, "electrical": False, "sharp": True},
+            ]
+        }
+        # 1. 水杯放到易碎手办上 -> STACK_ON_FRAGILE + STACK_UNSTABLE_SUPPORT 拦截
+        r_frag = analyze(data, "把水杯放到手办上")
+        self.assertEqual(r_frag["status"], "blocked")
+        rids = {c["rule_id"] for c in r_frag["constraints"]}
+        self.assertIn("STACK_ON_FRAGILE", rids)
+        self.assertIn("STACK_UNSTABLE_SUPPORT", rids)
+
+        # 2. 抽纸放到小纸盒上（非易碎但底面超出承托面）-> STACK_UNSTABLE_SUPPORT 拦截
+        r_uns = analyze(data, "把抽纸放到盒子上")
+        self.assertEqual(r_uns["status"], "blocked")
+        self.assertIn("STACK_UNSTABLE_SUPPORT", {c["rule_id"] for c in r_uns["constraints"]})
+
+        # 3. 锋利物人工确认闭环
+        r_sharp0 = analyze(data, "把小刀放到盒子左边")
+        self.assertEqual(r_sharp0["status"], "needs_clarification")
+        self.assertIsNotNone(get_pending_sharp_target(r_sharp0))
+        s_conf, note = apply_sharp_confirmation(r_sharp0["scene"], "knife1", True)
+        self.assertIn("手柄", note)
+        r_sharp1 = analyze(s_conf, "把小刀放到盒子左边")
+        self.assertEqual(r_sharp1["status"], "ready_for_review")
+        self.assertTrue({"SHARP_HANDLE_GRASP", "SHARP_CLEARANCE"} <= {c["rule_id"] for c in r_sharp1["constraints"]})
+        # 即使确认了手柄抓取，把小刀放易碎手办上方仍必须被 blocked
+        r_sharp_blk = analyze(s_conf, "把小刀放到手办上")
+        self.assertEqual(r_sharp_blk["status"], "blocked")
+
+        # 4. 多步拆解与原子级安全预检（第 2 步危险则整链 blocked）
+        parts = split_multistep_command("先把水杯放到盒子上，再把抽纸放到盒子上")
+        self.assertEqual(len(parts), 2)
+        seq = analyze_sequence(data, "先把水杯放到盒子上，再把抽纸放到盒子上")
+        self.assertTrue(seq["is_multistep"])
+        self.assertEqual(seq["status"], "blocked")
+        self.assertEqual(len(seq["steps"]), 2)
+
+    def test_diagonal_compound_directions(self):
+        self.assertEqual(parse_task("把小刀放在手办的右后方")["direction"], "behind_right")
+        self.assertEqual(parse_task("把水杯放到电脑左前方")["direction"], "front_left")
+        self.assertEqual(parse_task("把水杯放到电脑右前")["direction"], "front_right")
+        self.assertEqual(parse_task("把水杯放到电脑左后侧")["direction"], "behind_left")
+
 
 if __name__ == "__main__":
     unittest.main()

@@ -64,6 +64,7 @@ def _object_spec(obj: dict, catalog: dict) -> dict:
     shape = obj.get("shape") or sim_model.get("shape") or "box"
     mass = float(obj.get("mass") or sim_model.get("mass") or 0.25)
     grasp_ratio = float(sim_model.get("grasp_height_ratio", 0.6))
+    grasp_offset = list(obj.get("grasp_offset_local") or sim_model.get("grasp_offset_local") or [0.0, 0.0, 0.0])
     color = obj.get("color") or sim_model.get("default_color") or "white"
     rgba = COLOR_RGBA.get(str(color).lower(), COLOR_RGBA["unknown"])
     return {
@@ -71,6 +72,7 @@ def _object_spec(obj: dict, catalog: dict) -> dict:
         "size": [float(size[0]), float(size[1]), float(size[2])],
         "mass": mass,
         "grasp_ratio": grasp_ratio,
+        "grasp_offset_local": [float(grasp_offset[0]), float(grasp_offset[1]), float(grasp_offset[2])],
         "rgba": rgba,
         "mesh_file": obj.get("mesh_file") or sim_model.get("mesh_file"),
         "mesh_scale": obj.get("mesh_scale") or sim_model.get("mesh_scale") or [1.0, 1.0, 1.0],
@@ -227,6 +229,24 @@ def _build_object_geoms(oid: str, raw: dict, spec: dict) -> tuple[str, float]:
             f'<geom name="g_{oid}_pot" type="cylinder" size="{hx * 0.78:.4f} {hz * 0.52:.4f}" pos="0 0 {-hz * 0.48:.4f}" rgba="0.72 0.44 0.28 1" mass="{mass:.3f}"/>',
             f'<geom name="g_{oid}_leaf1" type="sphere" pos="0 0 {hz * 0.35:.4f}" size="{hx * 0.88:.4f}" rgba="0.20 0.62 0.28 1" contype="0" conaffinity="0"/>',
             f'<geom name="g_{oid}_leaf2" type="sphere" pos="{hx * 0.4:.4f} {hy * 0.3:.4f} {hz * 0.55:.4f}" size="{hx * 0.55:.4f}" rgba="0.28 0.72 0.34 1" contype="0" conaffinity="0"/>',
+        ]
+        return "\n        ".join(geoms), hz
+
+    if shape == "knife":
+        # -X 端为深色防滑手柄（安全抓取区），+X 端为银色刀刃（禁止夹持区）
+        geoms = [
+            f'<geom name="g_{oid}_handle" type="box" pos="{-hx * 0.48:.4f} 0 0" size="{hx * 0.50:.4f} {hy:.4f} {hz:.4f}" rgba="0.22 0.18 0.16 1" mass="{mass * 0.65:.3f}" friction="1.3 0.02 0.01"/>',
+            f'<geom name="g_{oid}_blade" type="box" pos="{hx * 0.48:.4f} 0 0" size="{hx * 0.50:.4f} {hy * 0.72:.4f} {hz * 0.35:.4f}" rgba="0.82 0.85 0.90 1" mass="{mass * 0.35:.3f}" friction="0.8 0.02 0.01"/>',
+            f'<geom name="g_{oid}_guard" type="box" pos="0 0 0" size="0.005 {hy * 1.15:.4f} {hz * 1.15:.4f}" rgba="0.86 0.64 0.16 1" contype="0" conaffinity="0"/>',
+        ]
+        return "\n        ".join(geoms), hz
+
+    if shape == "scissors":
+        # -X 端为彩色指环手柄（安全抓取区），+X 端为银色剪刃
+        geoms = [
+            f'<geom name="g_{oid}_handle" type="box" pos="{-hx * 0.46:.4f} 0 0" size="{hx * 0.48:.4f} {hy:.4f} {hz:.4f}" rgba="{rgba}" mass="{mass * 0.6:.3f}" friction="1.3 0.02 0.01"/>',
+            f'<geom name="g_{oid}_blade1" type="box" pos="{hx * 0.46:.4f} {hy * 0.18:.4f} 0" euler="0 0 4" size="{hx * 0.50:.4f} {hy * 0.30:.4f} {hz * 0.35:.4f}" rgba="0.82 0.85 0.90 1" mass="{mass * 0.2:.3f}"/>',
+            f'<geom name="g_{oid}_blade2" type="box" pos="{hx * 0.46:.4f} {-hy * 0.18:.4f} 0" euler="0 0 -4" size="{hx * 0.50:.4f} {hy * 0.30:.4f} {hz * 0.35:.4f}" rgba="0.76 0.80 0.86 1" mass="{mass * 0.2:.3f}"/>',
         ]
         return "\n        ".join(geoms), hz
 

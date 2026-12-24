@@ -16,9 +16,9 @@ dist/
 批处理图片/
 results/ui_latest.*
 
-# MuJoCo 3D 仿真本地运行产物（仅保留 1 份代表性演示成果，其余可通过 run_sim.py --record 一键复现）
+# 旧个人测试布局（本分支仅展示 LaoTang_desk2.json）
+data/sim_layouts/LaoTang_desk.json
+
+# MuJoCo 3D 仿真本地运行产物（本分支仅保留 1 份代表性多步演示成果）
 results/sim_*
-!results/sim_LaoTang_desk_20261224_100502/
-!results/sim_LaoTang_desk_20261224_100502/demo.gif
-!results/sim_LaoTang_desk_20261224_100502/summary.json
-!results/sim_LaoTang_desk_20261224_100502/report.html
+!results/sim_LaoTang_desk2_20261224_114105/
