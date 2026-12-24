@@ -146,6 +146,44 @@ class TestWorldACI(unittest.TestCase):
         self.assertEqual(r2["status"], STATUS_READY)
         self.assertTrue(aci.objects_3d["bowl_1"]["contains_liquid"])
 
+    def test_extended_rules_full_liquid_and_fragile_stack_and_sharp_electrical(self):
+        from safety.core import STATUS_BLOCKED, analyze, load_rules
+
+        rules = load_rules()
+        self.assertGreaterEqual(len(rules["rules"]), 13)
+
+        # 1. 满液容器触发 LIQUID_FULL_EXTRA_CARE
+        full_scene = _sample_scene(True, "full")
+        r_full = analyze(full_scene, "把蓝色碗放到电脑左边")
+        rule_ids = {c["rule_id"] for c in r_full["constraints"]}
+        self.assertIn("LIQUID_FULL_EXTRA_CARE", rule_ids)
+
+        # 2. 禁止堆叠到易碎品上方
+        stack_scene = {
+            "objects": [
+                {"id": "box_1", "category": "box", "color": "brown", "material": "paper",
+                 "contains_liquid": False, "fill_level": "empty", "fragile": False, "electrical": False, "sharp": False},
+                {"id": "cup_1", "category": "cup", "color": "white", "material": "ceramic",
+                 "contains_liquid": False, "fill_level": "empty", "fragile": True, "electrical": False, "sharp": False},
+            ]
+        }
+        r_stack = analyze(stack_scene, "把纸盒放到水杯上方")
+        self.assertEqual(r_stack["status"], STATUS_BLOCKED)
+        self.assertIn("FRAGILE_STACK_PROHIBIT", {c["rule_id"] for c in r_stack["constraints"]})
+
+        # 3. 锐利金属靠近计算器上方触发 SHARP_ELECTRICAL_PROHIBIT 并阻止
+        sharp_scene = {
+            "objects": [
+                {"id": "sd_1", "category": "screwdriver", "color": "yellow", "material": "metal",
+                 "contains_liquid": False, "fill_level": "empty", "fragile": False, "electrical": False, "sharp": True},
+                {"id": "calc_1", "category": "calculator", "color": "black", "material": "plastic",
+                 "contains_liquid": False, "fill_level": "empty", "fragile": True, "electrical": True, "sharp": False},
+            ]
+        }
+        r_sharp = analyze(sharp_scene, "把螺丝刀放到计算器上方")
+        self.assertEqual(r_sharp["status"], STATUS_BLOCKED)
+        self.assertIn("SHARP_ELECTRICAL_PROHIBIT", {c["rule_id"] for c in r_sharp["constraints"]})
+
 
 if __name__ == "__main__":
     unittest.main()

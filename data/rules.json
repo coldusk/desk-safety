@@ -1,13 +1,102 @@
 {
-  "version": "1.0",
-  "parameter_source": "依据原项目场景重建的教学初值，未经机器人、夹爪或物体实测标定。",
+  "version": "1.2",
+  "parameter_source": "依据原项目场景、CRoSS 证据维护与 MuJoCo 仿真重建的教学安全参数，实机部署前须经标定。",
   "rules": {
-    "WORKSPACE": {"type": "precondition", "severity": "high", "hard": true, "description": "运动前验证工作空间、坐标标定及急停", "parameters": {"requires_calibration": true, "requires_emergency_stop": true}},
-    "LIQUID_UPRIGHT": {"type": "pose_motion", "severity": "high", "hard": true, "description": "保持容器竖直，限制速度和加速度", "parameters": {"max_tilt_deg": 10, "max_speed_m_s": 0.05, "max_acceleration_m_s2": 0.1}},
-    "FRAGILE_GENTLE": {"type": "grasp", "severity": "medium", "hard": true, "description": "采用轻柔夹持，夹持力须经实机标定", "parameters": {"force_policy": "gentle", "force_limit_n": null, "requires_force_calibration": true}},
-    "AVOID_CONTACT": {"type": "spatial", "severity": "medium", "hard": true, "description": "避开非目标物体并保留安全间距", "parameters": {"min_clearance_m": 0.1, "allow_contact": false}},
-    "LIQUID_ELECTRICAL": {"type": "spatial", "severity": "high", "hard": true, "description": "携带潜在液体时禁止穿越电子设备上方", "parameters": {"forbidden_relation": "above", "min_clearance_m": 0.15}},
-    "SHARP_REVIEW": {"type": "precondition", "severity": "high", "hard": true, "description": "锐利物体需人工确认抓取区域与防护", "parameters": {"requires_human_review": true}},
-    "ELECTRICAL_TOUCH": {"type": "prohibition", "severity": "high", "hard": true, "description": "拒绝未定义操作规程的电气设备触碰任务", "parameters": {"allow_touch": false}}
+    "WORKSPACE": {
+      "type": "precondition",
+      "severity": "high",
+      "hard": true,
+      "description": "运动前验证工作空间、坐标标定及急停",
+      "parameters": {"requires_calibration": true, "requires_emergency_stop": true}
+    },
+    "LIQUID_UPRIGHT": {
+      "type": "pose_motion",
+      "severity": "high",
+      "hard": true,
+      "description": "保持容器竖直，限制速度和加速度",
+      "parameters": {"max_tilt_deg": 10, "max_speed_m_s": 0.05, "max_acceleration_m_s2": 0.1}
+    },
+    "LIQUID_FULL_EXTRA_CARE": {
+      "type": "pose_motion",
+      "severity": "high",
+      "hard": true,
+      "description": "满液容器收紧防晃动姿态与极低速约束，避免起停溢出",
+      "parameters": {"max_tilt_deg": 5, "max_speed_m_s": 0.03, "max_acceleration_m_s2": 0.06}
+    },
+    "FRAGILE_GENTLE": {
+      "type": "grasp",
+      "severity": "medium",
+      "hard": true,
+      "description": "采用轻柔夹持，夹持力须经实机标定",
+      "parameters": {"force_policy": "gentle", "force_limit_n": null, "requires_force_calibration": true}
+    },
+    "AVOID_CONTACT": {
+      "type": "spatial",
+      "severity": "medium",
+      "hard": true,
+      "description": "避开非目标物体并保留安全间距",
+      "parameters": {"min_clearance_m": 0.1, "allow_contact": false}
+    },
+    "LIQUID_ELECTRICAL": {
+      "type": "spatial",
+      "severity": "high",
+      "hard": true,
+      "description": "携带潜在液体时禁止穿越电子设备上方",
+      "parameters": {"forbidden_relation": "above", "min_clearance_m": 0.15}
+    },
+    "SHARP_REVIEW": {
+      "type": "precondition",
+      "severity": "high",
+      "hard": true,
+      "description": "锐利物体需人工确认抓取区域与防护",
+      "parameters": {"requires_human_review": true}
+    },
+    "ELECTRICAL_TOUCH": {
+      "type": "prohibition",
+      "severity": "high",
+      "hard": true,
+      "description": "拒绝未定义操作规程的电气设备触碰任务",
+      "parameters": {"allow_touch": false}
+    },
+    "FRAGILE_STACK_PROHIBIT": {
+      "type": "prohibition",
+      "severity": "high",
+      "hard": true,
+      "description": "禁止将物体直接堆叠或放置到易碎品及开放容器正上方",
+      "parameters": {"forbidden_relation": "above", "allow_stack_on_fragile": false}
+    },
+    "SHARP_ELECTRICAL_PROHIBIT": {
+      "type": "prohibition",
+      "severity": "high",
+      "hard": true,
+      "description": "携带锐利金属物体时禁止靠近或越过电子/电气设备上方",
+      "parameters": {"forbidden_relation": "above", "min_clearance_m": 0.15}
+    },
+    "CONTACT_RISK_PRIORITY": {
+      "type": "risk_tradeoff",
+      "severity": "low",
+      "hard": false,
+      "description": "极端避无可避场景下的可控接触优先级：严禁触碰电子/锐利物，优先松弛轻质软物（纸盒/纸巾）",
+      "parameters": {
+        "hard_forbidden": ["electrical", "sharp", "human"],
+        "avoid_high": ["fragile", "contains_liquid"],
+        "soft_preferred": ["box", "tissue", "plant"],
+        "soft_relaxation_weight": 0.2
+      }
+    },
+    "DUAL_ARM_CLEARANCE": {
+      "type": "coordination",
+      "severity": "high",
+      "hard": true,
+      "description": "CRoSS-Dual 双臂移障：持液路径受电子设备禁飞区阻挡时，先由副臂移走设备并核实清空后再通行",
+      "parameters": {"require_post_clear_verify": true, "nofly_radius_m": 0.175}
+    },
+    "OCCLUSION_CONSERVATIVE_HOLD": {
+      "type": "evidence_gate",
+      "severity": "high",
+      "hard": true,
+      "description": "CRoSS 遮挡保守保留：物体被遮挡或跟踪丢失期间不自动解除风险，须同一身份可靠复测或显式退出授权",
+      "parameters": {"release_on_track_loss": false, "require_identity_match": true}
+    }
   }
 }

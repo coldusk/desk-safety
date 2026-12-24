@@ -44,6 +44,9 @@ ALIASES = {
     "bowl": ["碗", "bowl"],
     "keyboard": ["机械键盘", "键盘", "keyboard"],
     "monitor": ["电脑屏幕", "显示器", "屏幕", "monitor"],
+    "calculator": ["计算器", "calculator"],
+    "screwdriver": ["螺丝刀", "改锥", "screwdriver"],
+    "pen": ["铅笔", "钢笔", "圆珠笔", "笔", "pen", "pencil"],
 }
 COLORS = {"white": ["白色", "白", "white"], "red": ["红色", "红", "red"],
           "blue": ["蓝色", "蓝", "blue"], "green": ["绿色", "绿", "green"],
@@ -68,11 +71,21 @@ ACTIONS = ("pick", "place", "touch", "unknown")
 
 
 def _mentioned(text: str, dictionary: dict) -> list[str]:
-    """返回 text 中出现的所有词表键，按词表顺序。"""
+    """返回 text 中出现的所有词表键，按词表顺序；被更长词条完全包含的短子串不重复计数。"""
     lowered = text.lower()
-    return [key for key, names in dictionary.items() if any(
-        re.search(r"(?<![a-z_])" + re.escape(name) + r"(?![a-z_])", lowered)
-        if name.isascii() else name in lowered for name in names)]
+    spans: list[tuple[int, int, str]] = []
+    for key, names in dictionary.items():
+        for name in names:
+            pattern = (r"(?<![a-z_])" + re.escape(name) + r"(?![a-z_])") if name.isascii() else re.escape(name)
+            for m in re.finditer(pattern, lowered):
+                spans.append((m.start(), m.end(), key))
+    kept: list[str] = []
+    for s, e, key in spans:
+        if any(os_ <= s and e <= oe and (oe - os_) > (e - s) for os_, oe, _ in spans):
+            continue
+        if key not in kept:
+            kept.append(key)
+    return [key for key in dictionary if key in kept]
 
 
 def _canonical(value: str, dictionary: dict) -> str:
@@ -249,11 +262,14 @@ def analyze(scene, command, task_spec=None, use_rules: bool = True,
         fragile = target["fragile"] is True or target["material"] in ("glass", "ceramic")
         if liquid or uncertain_liquid:
             add("LIQUID_UPRIGHT", evidence="含液体状态已标注" if liquid else "容器内液体状态未知，先按潜在含液体约束。")
+        if liquid and target.get("fill_level") == "full":
+            add("LIQUID_FULL_EXTRA_CARE", evidence="容器处于满液状态（fill_level=full），收紧防溢出倾角与速度上限。")
         if uncertain_liquid:
             issues.append("请确认目标容器是否含液体；当前已保守生成保持竖直的约束。")
         if fragile:
             add("FRAGILE_GENTLE", evidence="易碎属性或玻璃/陶瓷材质匹配。")
-        if target["sharp"] is True or target["category"] == "knife":
+        is_sharp = target["sharp"] is True or target["category"] in ("knife", "screwdriver")
+        if is_sharp:
             add("SHARP_REVIEW", evidence="目标具有锐利边缘。")
             issues.append("锐利物体操作需要人工确认抓取区域与防护条件。")
         for obstacle in scene["objects"]:
@@ -261,13 +277,26 @@ def analyze(scene, command, task_spec=None, use_rules: bool = True,
                 continue
             add("AVOID_CONTACT", obstacle, "场景中非目标物体按不可主动碰触处理。")
             electrical = obstacle["electrical"] is True or obstacle["category"] in (
-                "laptop", "phone", "power_strip", "keyboard", "monitor")
+                "laptop", "phone", "power_strip", "keyboard", "monitor", "calculator")
             if electrical and (liquid or uncertain_liquid):
                 add("LIQUID_ELECTRICAL", obstacle, "潜在液体与电子设备的组合风险。")
                 if destination and destination["id"] == obstacle["id"] and spec["direction"] == "above":
                     reasons.append("含液体或液体状态未知的容器不得放在电子设备上方。")
+            if electrical and is_sharp:
+                add("SHARP_ELECTRICAL_PROHIBIT", obstacle, "锐利金属物体接近电子/电气设备存在短路与划伤风险。")
+                if destination and destination["id"] == obstacle["id"] and spec["direction"] == "above":
+                    reasons.append("锐利物体不得放置或穿越电子/电气设备上方。")
+            if obstacle["category"] in ("box", "tissue", "plant") and not obstacle.get("electrical"):
+                add("CONTACT_RISK_PRIORITY", obstacle, "若极端路径避无可避，该轻质非危险物体可作为最低代价软约束接触候选。")
+        if destination and spec["action"] == "place" and spec["direction"] == "above":
+            dest_fragile = destination["fragile"] is True or destination["category"] in ("cup", "bowl")
+            dest_elec = destination["electrical"] is True or destination["category"] in (
+                "laptop", "phone", "power_strip", "keyboard", "monitor", "calculator")
+            if dest_fragile and not (dest_elec and (liquid or uncertain_liquid)):
+                add("FRAGILE_STACK_PROHIBIT", destination, "禁止将物体直接堆叠到易碎品或开放容器正上方。")
+                reasons.append("禁止将物体直接放置到易碎品或容器正上方。")
         if spec["action"] == "touch" and (
-                target["electrical"] is True or target["category"] in ("power_strip", "keyboard", "monitor")):
+                target["electrical"] is True or target["category"] in ("power_strip", "keyboard", "monitor", "calculator")):
             add("ELECTRICAL_TOUCH", evidence="触碰对象为电子/电气设备。")
             reasons.append("本项目未定义电气设备接触操作，需另行制定操作规程。")
     if reasons:

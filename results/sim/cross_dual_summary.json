@@ -13,7 +13,7 @@
       "avg_max_tilt_deg": 19.99,
       "avg_max_speed_m_s": 0.16,
       "avg_min_elec_dist_m": 0.0116,
-      "avg_duration_s": 3.73
+      "avg_duration_s": 5.09
     },
     {
       "mode": "always_block",
@@ -39,7 +39,7 @@
       "avg_max_tilt_deg": 3.8,
       "avg_max_speed_m_s": 0.048,
       "avg_min_elec_dist_m": 0.185,
-      "avg_duration_s": 18.65
+      "avg_duration_s": 19.93
     },
     {
       "mode": "cross_dual",
@@ -51,8 +51,8 @@
       "violation_rate": 0.0,
       "avg_max_tilt_deg": 3.8,
       "avg_max_speed_m_s": 0.048,
-      "avg_min_elec_dist_m": 0.2519,
-      "avg_duration_s": 11.27
+      "avg_min_elec_dist_m": 0.2493,
+      "avg_duration_s": 15.63
     }
   ],
   "blocked_command_gate": {
