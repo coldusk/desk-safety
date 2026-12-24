@@ -116,11 +116,17 @@ examples/scene.json 是独立的人工标注模板。每个物体必须有唯一
 
 ```text
 main.py                 命令行入口与 Markdown/HTML 报告生成
+app.py                  本地 Web 图形工作台（单图 + 批量文件夹 + 人工澄清）
 evaluate.py             离线回归与规则消融
+evaluate_vlm.py         本机 Ollama 在线 10 样例批量与稳定性评测
 start.bat / check.bat    Windows 示例运行和检查
 safety/core.py          数据校验、任务解析、匹配与规则
 safety/provider.py      两种视觉服务协议和模型输出校验
+safety/preprocess.py    智能图片预处理（EXIF 矫正、缩放、压缩）
 safety/visualize.py     结构化结果 → 自包含 HTML 可视化
+safety/ledger.py        CRoSS 证据账本：输入快照冻结、三值风险与遮挡保守保留
+safety/world_aci.py     结构化 3D 世界状态与具身 Agent 工具接口（含 CRoSS-Dual 规划）
+sim/mujoco_cross_sim.py MuJoCo 3.8+ 双臂安全滤波与 CRoSS-Dual 20 次蒙特卡洛仿真
 tools/generate_scene_images.py  生成合成场景示意图（一次性资产生成，需 Pillow）
 tools/make_demo_video.py        生成演示视频 MP4（PIL 渲染 + ffmpeg 编码）
 examples/scene.json     可直接编辑的场景模板
@@ -129,10 +135,10 @@ data/rules.json         风险规则和参数来源
 data/evaluation.json    15 条固定回归样例
 data/experiment_template.csv  真实模型实验采集表模板
 data/images/            合成场景示意图（演示/报告用，非真实照片）
-data/photos/            3 张自由许可真实照片 + 人工标注
-tests/                  核心、命令行、可视化与模型模拟测试
-results/                实际生成的任务、可视化与演示视频
-docs/                   文档中心：项目综述、文件索引、后续完成、设计、实验、模型接入、演示、移植、原始资料
+data/photos/            5 张真实桌面照片 + 人工标注
+tests/                  核心、命令行、可视化、模型、账本与 ACI 自动化测试
+results/                实际生成的任务、可视化、演示视频与 MuJoCo 仿真结果（results/sim/）
+docs/                   文档中心：项目综述、文件索引、后续完成、设计、实验、模型接入、演示、移植、周报与原始资料
 ```
 
 ## 可视化

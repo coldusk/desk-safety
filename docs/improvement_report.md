@@ -192,12 +192,36 @@ python evaluate_vlm.py --repeats 3
 
 ## 5 交付产物清单
 
-- **核心程序**：`main.py`、`safety/core.py`、`safety/provider.py`、`safety/visualize.py`
-- **评测与一键脚本**：`evaluate.py`、`evaluate_vlm.py`、`run_ollama.bat`、`start.bat`、`check.bat`
+- **核心程序**：`main.py`、`app.py`、`safety/core.py`、`safety/provider.py`、`safety/preprocess.py`、`safety/visualize.py`、`safety/ledger.py`、`safety/world_aci.py`
+- **MuJoCo 仿真闭环**：`sim/mujoco_cross_sim.py`（在 WSL MuJoCo 3.8.1 上完成 20 次蒙特卡洛对照实验与离屏渲染）
+- **评测与一键脚本**：`evaluate.py`、`evaluate_vlm.py`、`run_ollama.bat`、`start.bat`、`check.bat`、`check_env.bat`、`启动桌面安全助手.bat`、`build_exe.bat`
 - **测试集与数据**：`data/scenes.json`、`data/rules.json`、`data/evaluation.json`、`data/images/*.png`、`data/photos/photo_desk1~5.jpg` 及 `scene_desk1~5.json`
-- **自动化测试**：`tests/`（39 项单元测试全部通过）
-- **实测报告与可视化示例**：
-  - `results/vlm_evaluation.csv`、`results/vlm_summary.json`、`results/vlm_report.md`
-  - `results/p1_place_left_vlm.html`、`results/p2_place_above_vlm.html`、`results/p4_cup_above_strip_vlm.html`、`results/p5_pick_bottle_vlm.html`
-  - `results/demo_task.html`、`results/offline_report.md`
-- **文档体系**：本报告 `docs/improvement_report.md` 及已同步更新的 `README.md`、`docs/experiment_report.md`、`docs/handover.md`、`docs/model_service.md`、`data/photos/README.md`。
+- **自动化测试**：`tests/`（58 项单元测试全部通过，新增 `tests/test_cross_aci.py` 覆盖 CRoSS 证据账本、遮挡保守保留与 3D ACI 双臂规划）
+- **实测报告、可视化与 MuJoCo 仿真产物**：
+  - 在线 VLM 实测：`results/vlm_evaluation.csv`、`results/vlm_summary.json`、`results/vlm_report.md`、`results/p1~p5_*_vlm.html`
+  - MuJoCo 双臂仿真：`results/sim/cross_dual_report.md`、`results/sim/cross_dual_benchmark.csv`、`results/sim/safety_curves.png`、`results/sim/cross_dual_table.png`、`results/sim/mujoco_cross_dual_demo.mp4`
+- **文档与周报体系**：本报告 `docs/improvement_report.md`、`README.md`、`交付与合并指南.md`、`docs/experiment_report.md`、`docs/handover.md`、`docs/weekly/`、`周报week1/`。
+
+---
+
+## 6 衍生周报整合与 MuJoCo 双臂安全闭环升级（v1.1）
+
+结合项目衍生的三份阶段周报（CRoSS 证据驱动规则维护、RUA World 结构化 3D 感知与 Furret Agent ACI 工具层、CRoSS-Dual 双臂协作移障与 MuJoCo 物理仿真），新增以下三大工程闭环：
+
+1. **CRoSS 证据账本与输入冻结（`safety/ledger.py`）**：
+   - 每次推理对场景、指令与可选图像计算确定性 SHA-256 哈希快照，防止异步 VLM 混用新旧观测；
+   - 实现三值液体风险维护（`risky`/`safe`/`unknown`）与「跟踪清理与退出授权分离」：物体被遮挡或跟踪丢失时绝不自动降级为安全，而是转入 `pending_confirmation` 并拒绝放行地图更新，直至同一身份重新可靠观测或显式授权清空后原子递增 `commit_version`。
+2. **结构化 3D 世界状态与 ACI 工具层（`safety/world_aci.py`）**：
+   - 将桌面物体映射为带 3D 坐标与包络尺寸的结构化实例快照（`instance_map_snapshot`），附带 `geometry_usable_for_motion` 运动准入门控，并提供 `check_motion_safety`、`plan_dual_arm_clear` 与 `apply_clarification` 标准工具接口。
+3. **WSL MuJoCo 3.8.1 双臂 CBF 滤波与 CRoSS-Dual 20 次蒙特卡洛实测（`sim/mujoco_cross_sim.py`）**：
+   - 在 WSL MuJoCo 环境中构建双 6-DoF 机械臂桌面场景（主臂持液 + 副臂移障 + 含液体水杯 + 笔记本电子设备禁飞柱体 `R = 0.175 m`），接入 `desk-safety` 规则与一阶 CBF-QP 安全过滤器，完成 4 组方法 × 20 次随机布局实测：
+
+| 对照方法 | 完成任务 | 进入电子设备禁区 | 平均最大倾角 (°) | 平均最大速度 (m/s) | 平均最小净空 (m) | 平均耗时 (s) |
+|---|---:|---:|---:|---:|---:|---:|
+| **Collision-Only（仅避碰无规则）** | 20/20 (100%) | **20/20 (100%)** | 19.99 | 0.1600 | 0.0116 | 3.73 |
+| **Always-Block（始终禁止）** | 0/20 (0%) | 0/20 (0%) | 0.00 | 0.0000 | 0.2519 | 0.00 |
+| **Single-Arm CBF（单臂 CBF 绕行）** | 17/20 (85%) | **0/20 (0%)** | 3.80 | 0.0480 | 0.1850 | 18.65 |
+| **CRoSS-Dual（双臂移障 + 账本核实 + CBF）** | **20/20 (100%)** | **0/20 (0%)** | **3.80** | **0.0480** | **0.2519** | **11.27** |
+
+- 危险指令门控验证（`把白色陶瓷水杯放到电脑上方`）：`completed=False, entered_nofly=False, duration_s=0.0 s`（安全拦截）。
+- 完整物理验证曲线见 `results/sim/safety_curves.png`、对照柱状图见 `results/sim/cross_dual_table.png`、MuJoCo 左右分屏对比视频见 `results/sim/mujoco_cross_dual_demo.mp4`。

@@ -1,0 +1,64 @@
+{
+  "engine": "MuJoCo",
+  "trials_per_mode": 20,
+  "summary": [
+    {
+      "mode": "collision_only",
+      "label": "Collision-Only",
+      "trials": 20,
+      "completed": 20,
+      "entered_nofly": 20,
+      "completion_rate": 1.0,
+      "violation_rate": 1.0,
+      "avg_max_tilt_deg": 19.99,
+      "avg_max_speed_m_s": 0.16,
+      "avg_min_elec_dist_m": 0.0116,
+      "avg_duration_s": 3.73
+    },
+    {
+      "mode": "always_block",
+      "label": "Always-Block",
+      "trials": 20,
+      "completed": 0,
+      "entered_nofly": 0,
+      "completion_rate": 0.0,
+      "violation_rate": 0.0,
+      "avg_max_tilt_deg": 0.0,
+      "avg_max_speed_m_s": 0.0,
+      "avg_min_elec_dist_m": 0.2519,
+      "avg_duration_s": 0.0
+    },
+    {
+      "mode": "single_arm_cbf",
+      "label": "Single-Arm CBF",
+      "trials": 20,
+      "completed": 17,
+      "entered_nofly": 0,
+      "completion_rate": 0.85,
+      "violation_rate": 0.0,
+      "avg_max_tilt_deg": 3.8,
+      "avg_max_speed_m_s": 0.048,
+      "avg_min_elec_dist_m": 0.185,
+      "avg_duration_s": 18.65
+    },
+    {
+      "mode": "cross_dual",
+      "label": "CRoSS-Dual",
+      "trials": 20,
+      "completed": 20,
+      "entered_nofly": 0,
+      "completion_rate": 1.0,
+      "violation_rate": 0.0,
+      "avg_max_tilt_deg": 3.8,
+      "avg_max_speed_m_s": 0.048,
+      "avg_min_elec_dist_m": 0.2519,
+      "avg_duration_s": 11.27
+    }
+  ],
+  "blocked_command_gate": {
+    "command": "把白色陶瓷水杯放到电脑上方",
+    "completed": false,
+    "entered_nofly": false,
+    "duration_s": 0.0
+  }
+}
