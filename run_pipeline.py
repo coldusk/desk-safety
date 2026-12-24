@@ -11,28 +11,10 @@ from __future__ import annotations
 
 import html
 import json
-import time
 from pathlib import Path
 from typing import Any
 
-from safety.core import analyze, analyze_sequence, load_rules
-from safety.ledger import EvidenceLedger
-from safety.piper_bridge import PiperHardwareBridge
-from safety.skill_library import SkillLibrary
-from safety.world_aci import WorldACI
-
-ROOT = Path(__file__).resolve().parent
-RESULTS_DIR = ROOT / "results"
-SHOWCASE_DIR = RESULTS_DIR / "unified_showcase"
-
-
-def _read_json_safe(path: Path) -> dict[str, Any]:
-    if not path.is_file():
-        return {}
-    try:
-        return json.loads(path.read_text(encoding="utf-8-sig"))
-    except Exception:
-        return {}
+from safety.mission_orchestrator import RESULTS_DIR, ROOT, SHOWCASE_DIR, run_organic_mission
 
 
 def _esc(val: Any) -> str:
@@ -40,155 +22,9 @@ def _esc(val: Any) -> str:
 
 
 def run_unified_pipeline() -> dict[str, Any]:
-    """执行全链路 5 阶段端到端验证并生成统一清单与 results/index.html 总控门户。"""
-    t0 = time.perf_counter()
+    """执行单一布局源贯穿 6 大模块的有机端到端闭环，并生成统一清单与 results/index.html 总控门户。"""
     SHOWCASE_DIR.mkdir(parents=True, exist_ok=True)
-    rules_data = load_rules()
-
-    # ------------------------------------------------------------------
-    # Stage 1: 统一场景 + 17 条规则 + CRoSS 证据账本 + 多步原子预检 + Reflexion
-    # ------------------------------------------------------------------
-    demo_scene = {
-        "objects": [
-            {
-                "id": "cup_1", "category": "cup", "color": "white", "material": "glass",
-                "contains_liquid": True, "fill_level": "full", "fragile": True,
-                "electrical": False, "sharp": False, "bbox": [0.18, 0.42, 0.32, 0.62],
-                "evidence": "桌面满液白色玻璃水杯（92% 液面）",
-            },
-            {
-                "id": "laptop_1", "category": "laptop", "color": "silver", "material": "metal",
-                "contains_liquid": False, "fill_level": "empty", "fragile": True,
-                "electrical": True, "sharp": False, "bbox": [0.44, 0.38, 0.64, 0.64],
-                "evidence": "桌面银色笔记本电脑（电子设备禁飞源）",
-            },
-            {
-                "id": "knife_1", "category": "knife", "color": "black", "material": "metal",
-                "contains_liquid": False, "fill_level": "empty", "fragile": False,
-                "electrical": False, "sharp": True, "sharp_confirmed": True,
-                "bbox": [0.70, 0.48, 0.84, 0.56],
-                "evidence": "桌面小刀（人工安全确认：仅抓取手柄端且已核验防护）",
-            },
-            {
-                "id": "box_1", "category": "box", "color": "brown", "material": "paper",
-                "contains_liquid": False, "fill_level": "empty", "fragile": False,
-                "electrical": False, "sharp": False, "bbox": [0.72, 0.20, 0.86, 0.36],
-                "evidence": "桌面纸盒（非易碎承托物）",
-            },
-        ]
-    }
-
-    case_safe = analyze(demo_scene, "把白色水杯放到电脑左边")
-    case_blocked = analyze(demo_scene, "把白色水杯放到电脑上方")
-    case_multistep = analyze_sequence(demo_scene, "先把小刀放在纸盒前面，然后把水杯放到电脑左边")
-
-    ledger = EvidenceLedger(ttl_s=10.0)
-    ev1 = ledger.observe_and_maintain(demo_scene, command="阶段1: 正常观测", timestamp=1.0)
-    ev2 = ledger.observe_and_maintain(demo_scene, command="阶段2: 遮挡保守保留", timestamp=2.0, occluded_ids={"cup_1"})
-    ev3 = ledger.observe_and_maintain(demo_scene, command="阶段3: 同一身份复测恢复", timestamp=3.0)
-
-    # ------------------------------------------------------------------
-    # Stage 2: 3D 世界状态 ACI + RAX 安全门控技能库
-    # ------------------------------------------------------------------
-    aci = WorldACI(
-        demo_scene,
-        positions_3d={
-            "cup_1": [0.46, -0.22, 0.05],
-            "laptop_1": [0.46, 0.00, 0.01],
-            "knife_1": [0.60, 0.14, 0.01],
-            "box_1": [0.28, -0.12, 0.04],
-        },
-    )
-    dual_plan = aci.plan_dual_arm_clear("cup_1", [0.46, 0.18])
-
-    skill_lib = SkillLibrary(seal_threshold=0.90)
-    skill_lib.evaluate_and_seal("dual_arm_clear_and_place", trials=50, successes=47, violations=0)
-    skill_safe_exec = skill_lib.execute_with_safety_gate(
-        "dual_arm_clear_and_place", aci, "把白色水杯放到电脑左边", [0.46, 0.18]
-    )
-    skill_blocked_exec = skill_lib.execute_with_safety_gate(
-        "dual_arm_clear_and_place", aci, "把白色水杯放到电脑上方", [0.46, 0.00]
-    )
-
-    # ------------------------------------------------------------------
-    # Stage 3: 双臂 Piper + 双 D435 真机安全包络编译与互锁校验
-    # ------------------------------------------------------------------
-    bridge = PiperHardwareBridge(
-        extrinsic_4x4=[
-            [1.0, 0.0, 0.0, 0.12],
-            [0.0, 1.0, 0.0, -0.04],
-            [0.0, 0.0, 1.0, 0.18],
-            [0.0, 0.0, 0.0, 1.0],
-        ],
-        calibrated=True,
-        estop_armed=True,
-        dry_run=True,
-    )
-    piper_safe = bridge.dispatch_cartesian_command("arm_primary", [0.34, 0.22, 0.20], case_safe)
-    piper_blocked = bridge.dispatch_cartesian_command("arm_primary", [0.34, 0.04, 0.20], case_blocked)
-
-    # ------------------------------------------------------------------
-    # Stage 4: 汇总全项目仿真与评测结果
-    # ------------------------------------------------------------------
-    offline_summary = _read_json_safe(RESULTS_DIR / "offline_summary.json")
-    vlm_summary = _read_json_safe(RESULTS_DIR / "vlm_summary.json")
-    dual_summary = _read_json_safe(RESULTS_DIR / "sim" / "cross_dual_summary.json")
-    cfm_summary = _read_json_safe(RESULTS_DIR / "sim" / "cfm_summary.json")
-    single_sim_summary = _read_json_safe(RESULTS_DIR / "sim_LaoTang_desk2_20261224_114105" / "summary.json")
-    fusion_summary = _read_json_safe(SHOWCASE_DIR / "single_vs_dual_comparison.json")
-    rax_trace = _read_json_safe(SHOWCASE_DIR / "mini_safe_rax_trace.json")
-
-    manifest = {
-        "project": "Desk-Safety 桌面具身智能安全闭环平台",
-        "generated_at": time.strftime("%Y-%m-%d %H:%M:%S"),
-        "elapsed_ms": round((time.perf_counter() - t0) * 1000.0, 2),
-        "rules_version": rules_data.get("version"),
-        "rules_count": len(rules_data.get("rules", {})),
-        "stage1_semantic_and_ledger": {
-            "safe_task": {
-                "command": case_safe["command"],
-                "status": case_safe["status"],
-                "snapshot_id": case_safe["input_snapshot"]["snapshot_id"],
-                "constraints": [c["rule_id"] for c in case_safe["constraints"]],
-            },
-            "blocked_task": {
-                "command": case_blocked["command"],
-                "status": case_blocked["status"],
-                "blocked_reasons": case_blocked["blocked_reasons"],
-                "safe_alternatives": case_blocked["safe_alternatives"],
-            },
-            "multistep_task": {
-                "command": case_multistep["command"],
-                "status": case_multistep["status"],
-                "steps": [s["command"] for s in case_multistep["steps"]],
-            },
-            "occlusion_ledger_trace": [
-                {"phase": "1_normal", "admitted": ev1["admitted"], "version": ev1["commit_version"]},
-                {"phase": "2_occluded_hold", "admitted": ev2["admitted"], "pending": ev2["pending_confirmation_ids"]},
-                {"phase": "3_reobserved_resume", "admitted": ev3["admitted"], "version": ev3["commit_version"]},
-            ],
-        },
-        "stage2_aci_and_rax": {
-            "dual_arm_required": dual_plan["dual_arm_required"],
-            "dual_arm_steps": dual_plan["steps"],
-            "rax_safe_admitted": skill_safe_exec["admitted"],
-            "rax_blocked_admitted": skill_blocked_exec["admitted"],
-            "sealed_skill": skill_lib.get_metadata("dual_arm_clear_and_place"),
-        },
-        "stage3_piper_bridge": {
-            "safe_dispatch": piper_safe,
-            "blocked_dispatch": piper_blocked,
-        },
-        "stage4_benchmarks": {
-            "offline_15": offline_summary.get("summaries", []),
-            "vlm_10": vlm_summary,
-            "mujoco_cross_dual_20": dual_summary,
-            "cfm_u_trap_100": cfm_summary,
-            "single_arm_multistep": single_sim_summary,
-            "same_layout_fusion": fusion_summary,
-            "mini_safe_rax": rax_trace,
-        },
-    }
+    manifest = run_organic_mission()
     (SHOWCASE_DIR / "pipeline_manifest.json").write_text(
         json.dumps(manifest, ensure_ascii=False, indent=2), encoding="utf-8"
     )
@@ -275,6 +111,11 @@ def _write_portal_html(m: dict[str, Any], out_path: Path) -> None:
     )
     alts_li = "".join(f"<li>{_esc(x)}</li>" for x in s1["blocked_task"]["safe_alternatives"])
     env = s3["safe_dispatch"].get("safety_envelope", {})
+    lineage_cards = "".join(
+        f"<div class=\"step\"><h3>{_esc(item['step'])}</h3>"
+        f"<p><code>{_esc(item['artifact'])}</code><br><b>{_esc(item['output_token'])}</b></p></div>"
+        for item in m.get("dataflow_lineage", [])
+    )
 
     page = f"""<!DOCTYPE html>
 <html lang="zh-CN"><head><meta charset="utf-8">
@@ -329,33 +170,27 @@ code {{ background:#e2e8f0; padding:1px 5px; border-radius:4px; font-size:12px; 
 </div></div>
 
 <div class="wrap">
-  <div class="flow">
-    <div class="step"><h3>1. 感知与 3D 布局</h3><p>Ollama <code>qwen2.5vl:7b</code> + 大图 3× 提速预处理 / <code>sim_editor.py</code> 3D 交互布局与 STL 导入</p></div>
-    <div class="step"><h3>2. 17 条规则与账本</h3><p>单/多步原子预检、输入 SHA-256 冻结、三值风险遮挡保留、Reflexion 替代建议</p></div>
-    <div class="step"><h3>3. ACI 与 RAX 技能库</h3><p><code>WorldACI</code> 3D 快照与双臂规划 + <code>SkillLibrary</code> ≥90% 且 0 违规封存门控</p></div>
-    <div class="step"><h3>4. MuJoCo &amp; CFMs 仿真</h3><p>单臂 3D A* 多步抓放 + 双臂 Box-SDF 动力学 CBF 4 场景 + CFMs U 形避障</p></div>
-    <div class="step"><h3>5. Piper 真机桥接</h3><p>4×4 手眼外参变换、速度/倾角/夹爪力包络编译、标定与急停硬件互锁</p></div>
-  </div>
+  <div class="flow">{lineage_cards}</div>
 
   <section class="card">
-    <h2>一、本次全链路端到端实时执行追踪（run_pipeline.py）</h2>
+    <h2>一、单一布局源全链路实时数据血缘（{_esc((m.get('source_layout') or {}).get('path', ''))}）</h2>
     <div class="grid3">
       <div class="box">
-        <b>Stage 1 · 语义规则与输入冻结</b><br>
-        • 正常任务：<code>{_esc(s1['safe_task']['command'])}</code> → <span class="ok">{_esc(s1['safe_task']['status'])}</span>（快照 <code>{_esc(s1['safe_task']['snapshot_id'])}</code>）<br>
-        • 多步原子预检：<code>{_esc(s1['multistep_task']['command'])}</code> → <span class="ok">{_esc(s1['multistep_task']['status'])}</span>（{len(s1['multistep_task']['steps'])} 步）<br>
+        <b>Link 1 · 未知液体澄清 → 17 条规则与冻结</b><br>
+        • 初始预检：<code>{_esc(s1['safe_task']['command'])}</code> → <span class="warn">{_esc((s1.get('initial_clarification') or {}).get('status', 'needs_clarification'))}</span><br>
+        • 操作员确认含液 → <span class="ok">{_esc(s1['safe_task']['status'])}</span>（快照 <code>{_esc(s1['safe_task']['snapshot_id'])}</code>）<br>
         • 遮挡账本：正常(v1) → 遮挡(<span class="warn">拒绝放行</span>) → 复测恢复(<span class="ok">v2</span>)
       </div>
       <div class="box">
-        <b>Stage 1b · 高危拦截 + Reflexion 安全替代</b><br>
+        <b>Link 2 · 高危拦截 + Reflexion 安全替代</b><br>
         • 指令：<code>{_esc(s1['blocked_task']['command'])}</code> → <span class="bad">{_esc(s1['blocked_task']['status'])}</span><br>
         • 自动生成的安全替代方案：<ul style="margin:6px 0 0;padding-left:18px;">{alts_li}</ul>
       </div>
       <div class="box">
-        <b>Stage 2–3 · RAX 技能门控 &amp; Piper 安全包络</b><br>
-        • RAX 封存技能（94% / 0 违规）：安全指令 <span class="ok">放行</span> ｜ 高危指令 <span class="bad">拦截</span><br>
-        • Piper 满液限幅：<code>v ≤ {env.get('max_linear_speed_m_s')} m/s</code>，<code>tilt ≤ {env.get('max_wrist_tilt_deg')}°</code>，夹爪 <code>{_esc(env.get('gripper_force_mode'))}</code><br>
-        • 高危下发测试：<span class="bad">dispatched={_esc(s3['blocked_dispatch']['dispatched'])}</span>
+        <b>Link 3–6 · Mini-Safe-RAX 封存 → Piper 真机下发</b><br>
+        • 消费实测封存技能（{_esc(round((s2.get('sealed_skill') or {}).get('success_rate', 0)*100))}% / 0 违规 / <code>v={_esc((s2.get('sealed_params') or {}).get('max_speed_m_s'))} m/s</code>）<br>
+        • Piper 基座目标：<code>{_esc(s3['safe_dispatch'].get('target_base_m'))}</code>，生效限速 <code>≤ {_esc(env.get('effective_speed_m_s', env.get('max_linear_speed_m_s')))} m/s</code>，<code>tilt ≤ {env.get('max_wrist_tilt_deg')}°</code><br>
+        • 高危下发校验：<span class="bad">dispatched={_esc(s3['blocked_dispatch']['dispatched'])}</span>
       </div>
     </div>
     <div class="links">

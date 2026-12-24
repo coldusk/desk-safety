@@ -1,82 +1,84 @@
-# 项目团队分工与冲刺协同文档（3 人小组）
+# Desk-Safety 项目全链路流程与 3 人团队分工明细（终版）
 
-> **文档定位**：面向《专业工程训练》课程 3 人开发与答辩小组，明确**角色职责、代码/实验归属、3 天冲刺排期、验收标准与答辩分工**。
-> **课程评分对标**：设计/论文报告（含动画/视频）**70%** + 答辩 **20%** + 平时过程考核 **10%**。
-
----
-
-## 1 团队角色与核心职责
-
-| 成员代号 | 建议姓名（答辩前填入） | 核心角色 | 负责的核心模块与文件 | 主要交付物 |
-|---|---|---|---|---|
-| **成员 A** | （填写真实姓名） | **仿真与安全控制负责人** | `sim/mujoco_cross_sim.py`、`safety/world_aci.py`、`results/sim/*` | MuJoCo 双臂桌面仿真环境、CBF-QP 禁飞区安全滤波、20 次蒙特卡洛统计表、三联物理曲线图、三路对比视频与双臂特写视频 |
-| **成员 B** | （填写真实姓名） | **感知评测与规则验证负责人** | `safety/provider.py`、`safety/preprocess.py`、`data/photos/*`、`evaluate_vlm.py`、`tests/*` | Ollama `qwen2.5vl:7b` 在线实测、真实桌面图扩充采集、改进前后对比与消融实验数据、59 项单元测试与离线回归验收 |
-| **成员 C** | （填写真实姓名） | **系统集成、规则账本与报告演示负责人** | `safety/core.py`、`safety/ledger.py`、`app.py`、`main.py`、`docs/*`、答辩 PPT | 13 条安全规则库与 CRoSS 证据账本、Web 工作台与 `DeskSafety.exe` 打包、课程论文报告定稿、答辩 PPT 与总演示视频剪辑 |
+> **文档定位**：面向《专业工程训练》课程 3 人开发与答辩小组，系统阐述**6 阶段有机闭环项目流程、模块间数据血缘契约、3 人精准分工矩阵、接口验收标准与答辩陈述排期**。
+> **当前项目交付状态**：17 条统一安全规则（v1.3）、79/79 全量自动化测试（Windows 69 + WSL MuJoCo 10）、15/15 离线回归、VLM 100% 协议通过率、同布局单双臂融合仿真、Mini-Safe-RAX 3 轮探索封存闭环、CFMs 100/100 U 形避障与 Piper 真机桥接。
 
 ---
 
-## 2 模块归属与代码协作规范
+## 一、项目全链路有机闭环流程（6 阶段单一数据源架构）
 
-| 仓库目录 / 文件 | 主责人 | 复核人 | 修改后必跑验证 |
-|---|---|---|---|
-| `data/rules.json`、`safety/core.py` | 成员 C | 成员 B | `py -3.11 -m unittest discover -s tests` + `py -3.11 evaluate.py` |
-| `safety/ledger.py`、`safety/world_aci.py` | 成员 C / A | 成员 B | `py -3.11 -m unittest tests.test_cross_aci -v` |
-| `safety/provider.py`、`safety/preprocess.py` | 成员 B | 成员 C | `py -3.11 -m unittest tests.test_provider tests.test_preprocess -v` |
-| `sim/mujoco_cross_sim.py`、`results/sim/*` | 成员 A | 成员 C | WSL MuJoCo 运行 `sim/mujoco_cross_sim.py --trials 20` |
-| `app.py`、`safety/visualize.py`、`build_exe.bat` | 成员 C | 成员 A | `py -3.11 -m unittest tests.test_app tests.test_visualize -v` |
-| `docs/course_report.md`、`docs/presentation_*.pptx` | 成员 C | 全员 | 全员通读核对数据一致性（确保图、表、口播数字完全一致） |
+本系统以 `safety/mission_orchestrator.py`（由 `run_pipeline.py` 一键驱动）作为总控中枢，以**单一 3D 布局源**（`data/sim_layouts/lidded_cup_clarify.json`）或真实桌面图像为入口，每一阶段的输出直接作为下一阶段的输入，形成可追溯、可审计的 6 阶段有机闭环：
 
-> **Git 协作纪律**：每次改动前先 `git pull`；修改完成后先跑全量单元测试再 `git add` / `git commit` / `git push`；不直接手动编辑 `results/` 下的自动生成数据。
-
----
-
-## 3 最后 3 天冲刺排期表
-
-### Day 1：仿真定型 + 真实照片补采 + 报告框架锁定
-- **上午**：
-  - 成员 A：确认 WSL MuJoCo 三路对比视频（`mujoco_3way_comparison.mp4`）与双臂慢速特写视频（`mujoco_cross_dual_demo.mp4`）画面清晰、阶段字幕准确；
-  - 成员 B：补拍 10～15 张不同光照/角度/物体组合的工位桌面照片（覆盖满液杯、插线板、计算器、螺丝刀、遮挡场景）；
-  - 成员 C：核对 13 条安全规则库与 CRoSS 证据账本，将实测表格填入 [docs/course_report.md](course_report.md) 第 1～3 章。
-- **下午**：
-  - 成员 A：整理仿真参数表（自由度、50 Hz 控制周期、禁飞半径 `0.175 m`、CBF 增益 $\alpha=4.5$、倾角/速度阈值）供论文撰写；
-  - 成员 B：用 `app.py` 批量文件夹模式跑完新增实拍图，导出汇总 CSV 与典型 HTML 可视化截图；
-  - 成员 C：完成课程报告第 4～5 章（系统架构、规则引擎、CRoSS-Dual 仿真验证）初稿。
-
-### Day 2：实验数据合龙 + PPT 精修 + 演示视频合辑
-- **上午**：
-  - 成员 B：汇总离线 15 样例、在线 VLM 实测与新增照片的错误模式分类，输出完整实验分析章节；
-  - 成员 A & C：将 `DeskSafety.exe` 实景演示录屏 + MuJoCo 三路对比视频剪辑为 **2～3 分钟终版答辩演示视频**（配字幕与关键指标角标）。
-- **下午**：
-  - 全员审阅并精修答辩 PPT（`docs/desk_safety_defense.pptx`），核对每一页的数据来源与图表清晰度；
-  - 重新运行 `check.bat` 与 `build_exe.bat`，确认 `DeskSafety.exe` 与全部测试 100% 通过。
-
-### Day 3：全员答辩预演 + 论文终稿排版 + 提交打包
-- **上午**：
-  - 按答辩时长（通常 8～10 分钟陈述 + 3～5 分钟问答）完成 **2 轮全真脱稿演练**，精确控时；
-  - 逐项核对论文格式、目录、图题表题编号、参考文献与成员分工签名页。
-- **下午**：
-  - 最终 `git push` 归档代码、视频、报告与 PPT；准备 U 盘离线备份（含 `DeskSafety.exe`、PPT、MP4 视频与 PDF 报告），防止答辩现场断网或字体错位。
+```text
+[1. 感知 / 3D 布局源 (SSOT)]
+    │  桌面实拍图 (Ollama qwen2.5vl:7b)  或  3D 布局编辑器 (sim_editor.py -> layout.json)
+    ▼  输出：统一语义 scene + 精确 3D 坐标 positions_3d + 目标位置 goal_xyz
+[2. 17 条安全规则引擎与失效安全澄清 (safety/core.py)]
+    │  单/多步原子预检 (analyze / analyze_sequence)
+    │  • 未知液体/未知锐利状态 -> needs_clarification（强制暂停询问操作员）
+    │  • 确认后 -> ready_for_review + SHA-256 输入快照冻结 (input_snapshot)
+    │  • 高危禁令（水杯放电脑上方 / 易碎上堆叠等）-> blocked + Reflexion 安全替代建议
+    ▼  输出：confirmed_analysis (constraints + snapshot_id)
+[3. CRoSS 证据账本与遮挡保守维护 (safety/ledger.py)]
+    │  接收同一份 confirmed_scene，执行三值风险状态机（有风险 / 无风险 / 未知）
+    │  • 正常观测 -> 原子版本提交 (v1)
+    │  • 相机遮挡/跟踪丢失 -> 拒绝解除保护 (admitted=False, pending_confirmation)
+    │  • 同一身份复测确认 -> 授权恢复并提交新版本 (v2)
+    ▼  输出：已授权版本 commit_version 与有效保护区状态
+[4. 3D WorldACI + Mini-Safe-RAX 技能封存门控 (safety/world_aci.py + sim/mini_safe_rax.py + safety/skill_library.py)]
+    │  • Mini-Safe-RAX 在 MuJoCo 中自动完成 3 轮「探索试错 → Reflexion 调参 → Harness 封存」：
+    │      Round 1 无规则高速 (100% 违规, 20.0°) -> rejected_unsafe
+    │      Round 2 单臂 CBF 绕行 (0% 违规, 19.45 s) -> rehearsal
+    │      Round 3 双臂 CRoSS-Dual (95% 完成, 0% 违规, 5.6°, 10.69 s) -> sealed
+    │  • SkillLibrary 加载实测封存参数 (v=0.095 m/s, pad=0.010 m)，与 WorldACI 联动门控
+    ▼  输出：双臂移障计划 dual_plan + 封存技能速度/净空参数 + 安全准入结果
+[5. 多范式物理仿真验证 (run_unified_sim.py + run_sim.py + sim/mujoco_cross_sim.py + sim/cfm_u_trap_sim.py)]
+    │  • 同布局有机融合对比：同一份 lidded_cup_clarify.json 上同场运行
+    │      单臂 6-DOF 3D A*（0 违规, 10.64 s） vs 双臂 CRoSS-Dual（0 违规, 9.34 s, 0.000 mm 误差, 提速 12.2%）
+    │  • 4 场景 20 局蒙特卡洛（双臂 20/20 零违规，较单臂提速 51.6%）
+    │  • CFMs (ICF+CCF) 100 起点 U 形障碍压测（100/100 安全续行与到达，验证消除 CBF 局部极小死锁）
+    ▼  输出：高清 WebM/MP4 视频、三联物理曲线、定量统计 JSON 与总控门户 results/index.html
+[6. Piper 双臂真机安全包络编译与硬件互锁 (safety/piper_bridge.py)]
+    │  直接消费：上游布局 goal_xyz + Stage 2 规则安全包络 + Stage 4 Mini-Safe-RAX 封存限速
+    │  • 4×4 手眼外参变换至基座坐标系 + 生效限速 min(规则限速, RAX 封存限速)
+    │  • 标定校验 + 硬件急停互锁 + 高危指令 100% 拦截 (dispatched=False)
+    ▼  输出：可下发真机的基座系控制包与安全审计日志
+```
 
 ---
 
-## 4 答辩陈述分工与控时建议（总计 8～10 分钟）
+## 二、3 人团队精细分工明细
 
-| 环节 | 建议时长 | 主讲人 | 对应 PPT 页码 | 核心讲清的要点 |
+| 成员 | 核心定位 | 负责的工程阶段 | 归属核心代码与资产 | 上下游接口契约 | 核心定量交付成果 |
+|---|---|---|---|---|---|
+| **成员 A** | **交互式 3D 布局、单臂 6-DOF 规划与多步仿真负责人** | 阶段 1（3D 布局源）+ 阶段 5（单臂 3D A\* 多步仿真） | `sim_editor.py`、`run_sim.py`、`sim/scene_builder.py`、`sim/planner_3d.py`、`sim/ik_controller.py`、`sim/camera.py`、`data/sim_layouts/*.json`、`tests/test_sim.py` | **向上**：提供 `sim_editor.py` 可视化编辑与 `.stl/.obj` 导入，产出标准 `layout.json`<br>**向下**：通过 `layout.json` 与 `load_editor_layout_for_dual_arm()` 对接总控编排器与双臂仿真 | 3D 交互布局编辑器、10/10 MuJoCo 仿真单测、LaoTang_desk2 多步抓放（小刀手柄抓握 + 手办稳态堆叠）GIF/报告、同布局单臂 3D A\*（`0` 违规 / `10.64 s`） |
+| **成员 B** | **双臂安全控制、Mini-Safe-RAX 自演化与 CFMs 理论验证负责人** | 阶段 4（WorldACI + Mini-Safe-RAX）+ 阶段 5（双臂 CRoSS-Dual & CFMs）+ 阶段 6（Piper 真机桥接） | `sim/mujoco_cross_sim.py`、`sim/mini_safe_rax.py`、`sim/cfm_u_trap_sim.py`、`safety/world_aci.py`、`safety/skill_library.py`、`safety/piper_bridge.py`、`run_unified_sim.py` | **向上**：消费成员 A 的 `layout.json` 与成员 C 的 `analyze()` 约束<br>**向下**：输出 Mini-Safe-RAX 封存参数、`cross_dual` 仿真指标与 Piper 真机安全包络 | 4 场景高清双臂仿真（20/20 零违规、提速 51.6%、`0.000 mm` 误差）、Mini-Safe-RAX 3 轮探索封存（2.5 s / 0 Token / 95% 封存）、CFMs U 形 100/100 零卡死、Piper 硬件互锁桥接 |
+| **成员 C** | **17 条安全规则库、VLM 感知评测、CRoSS 账本与全链路总控集成负责人** | 阶段 1（VLM 视觉感知）+ 阶段 2（17 条规则）+ 阶段 3（CRoSS 账本）+ 全链路总控门户与文档 | `data/rules.json`、`safety/core.py`、`safety/ledger.py`、`safety/provider.py`、`safety/preprocess.py`、`safety/mission_orchestrator.py`、`run_pipeline.py`、`app.py`、`evaluate.py`、`evaluate_vlm.py`、`docs/*` | **横向总控**：制定 `rules.json` 与 `mission_orchestrator.py` 统一数据契约，把成员 A、B 的成果无缝串入 `results/index.html` 与论文/PPT | 17 条可审计安全规则（v1.3）、VLM 实测 100% 协议通过率、15/15 离线回归、69/69 Windows 单测、`results/index.html` 一体化总控门户、课程 Word 报告与 12 页答辩 PPT |
+
+---
+
+## 三、一键入口与协作验收清单
+
+根目录仅保留 4 个编号清晰的一键入口，答辩现场与日常开发零混乱：
+
+| 启动入口 | 对应环节 | 验收标准 |
+|---|---|---|
+| `1_启动总控展示.bat`（执行 `run_pipeline.py`） | 全链路 6 阶段有机闭环 + 门户生成 | 耗时 `< 50 ms`，生成 `results/index.html` 与 `pipeline_manifest.json`，6 步数据血缘全部亮绿，所有视频/图表正常播放 |
+| `2_启动图像安全助手.bat`（执行 `app.py`） | 实拍图 VLM 感知 + 17 条规则人工澄清 | 支持单图/批量模式，未知液体/锐利物品触发保守澄清，确认后 `< 5 ms` 重算 |
+| `3_启动3D布局编辑器.bat`（执行 `sim_editor.py`） | 3D 场景搭建与自定义 `.stl/.obj` 导入 | 可拖拽编辑并导出标准 `data/sim_layouts/*.json` 供单/双臂仿真复用 |
+| `4_运行自定义布局仿真.bat`（执行 `run_sim.py`） | 单臂 6-DOF 3D A\* 多步仿真 | 支持带盖水杯二次澄清与多步任务执行，生成演示动图与 HTML 报告 |
+
+> **合并前必跑回归命令**：
+> 1. Windows：`py -3.11 run_pipeline.py` + `py -3.11 -m unittest discover -s tests`（69 passed）+ `py -3.11 evaluate.py`（15/15）
+> 2. WSL MuJoCo：`MUJOCO_GL=egl /home/tzt/miniconda3/bin/python -m unittest discover -s tests -p "test_sim.py"`（10 passed）
+
+---
+
+## 四、答辩陈述分工与控时建议（总计 8～10 分钟）
+
+| 环节 | 建议时长 | 主讲人 | 展示载体 | 核心讲清的逻辑主线 |
 |---|---:|---|---|---|
-| **1. 背景痛点与系统总体架构** | 2.0 分钟 | 成员 C | P1～P4 | 为什么黑箱 VLM 不能直接控机械臂；三层闭环架构（VLM+规则库 → CRoSS 账本+ACI → MuJoCo 双臂 CBF） |
-| **2. 13 条安全规则、VLM 实测与人工澄清** | 2.5 分钟 | 成员 B | P5～P7 | 基线 0%→100% 协议通过率的改进原理；失败安全保守澄清机制；`DeskSafety.exe` 与批量工作台 |
-| **3. MuJoCo 双臂仿真与定量对比** | 3.0 分钟 | 成员 A | P8～P10 | 播放三路对比视频 + 展示倾角/速度/净空曲线；讲清为何 CRoSS-Dual 达到 **20/20 完成、0/20 违规且提速 21.6%** |
-| **4. 工程交付、局限与总结** | 1.5 分钟 | 成员 C | P11～P12 | 59 项单元测试、独立 EXE、现阶段边界（仿真验证、实机标定路线图）与团队分工致谢 |
-
----
-
-## 5 答辩高频追问准备（Q&A 速查）
-
-1. **Q：你们为什么不用纯端到端 VLA，而是 VLM + 规则库 + CBF？**
-   - **答**：端到端黑箱模型无法保证硬安全边界，也不能在线修改规则。我们采用「模型只提取事实、可审计规则库定性决策、CBF-QP 底层过滤」的分层解耦，保证 100% 可解释、可配置、可追溯（输入 SHA-256 冻结 + 原子版本提交）。
-2. **Q：视频里视觉模型看不清带盖水杯有没有水，会不会漏报或卡死？**
-   - **答**：不会漏报也不会死锁。未知时规则库按失效安全（Fail-Safe）保守判定为潜在含液并触发 `needs_clarification`，操作员在界面一键确认后本地 < 5 ms 重算即可放行；且遮挡/跟踪丢失期间由 CRoSS 账本强制保留原风险，绝不自动解除。
-3. **Q：单臂 CBF 绕行已经 0 违规了，为什么还要做 CRoSS-Dual 双臂移障？**
-   - **答**：20 次 MuJoCo 蒙特卡洛实测表明，单臂大范围绕行耗时高达 `19.93 s` 且有 `15%`（3/20）因路径受限超时；CRoSS-Dual 先由副臂移走电子设备并经账本核实清空，主臂直接平稳通行，完成率提升至 **100%（20/20）**，同时平均耗时降至 **`15.63 s`（提速 21.6%）**。
-4. **Q：距离真实机械臂部署还差什么？**
-   - **答**：当前已在 MuJoCo 完成动力学与运动学安全闭环验证；上真机前需补充 RGB-D 手眼标定、实机夹爪力标定与硬件急停接入，系统已通过 `WorldACI` 预留了标准 3D 实例与控制门控接口。
+| **1. 痛点与 6 阶段有机闭环架构** | 2.0 分钟 | 成员 C | PPT P1～P4 + `results/index.html` 顶部 6 步血缘条 | 说明为何不能用黑箱 VLM 直接控臂；展示一条指令如何从单一 3D 布局源贯穿 17 条规则、SHA-256 冻结、CRoSS 账本直至真机包络 |
+| **2. 3D 布局编辑器与单臂 6-DOF 多步仿真** | 2.5 分钟 | 成员 A | `sim_editor.py` + `LaoTang_desk2` 动图 + 同布局单双臂对比表 | 展示 3D 交互式布景、带盖水杯二次澄清、小刀手柄抓握与易碎品堆叠避让，引出单臂绕行耗时长的问题 |
+| **3. 双臂 CRoSS-Dual、Mini-Safe-RAX 与 CFMs** | 3.5 分钟 | 成员 B | 三路超清视频 + 4 场景合辑 + Mini-Safe-RAX 演化图 + CFMs 图 | 讲清副臂移障为何实现 **0 违规 + 提速 51.6%（0.000 mm 误差）**；展示 Mini-Safe-RAX 2.5 s 三轮自动探索封存与 CFMs 100/100 消除 U 形死锁 |
+| **4. Piper 真机路线、工程验收与总结** | 1.5 分钟 | 成员 C | PPT P11～P12 + `79/79` 测试验收截图 | 展示 Piper 双臂真机安全包络编译与急停互锁、79 项自动化测试与诚实的实机边界说明 |

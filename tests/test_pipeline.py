@@ -10,7 +10,11 @@ class TestUnifiedPipeline(unittest.TestCase):
     def test_unified_pipeline_generates_manifest_and_portal(self):
         manifest = run_unified_pipeline()
         self.assertGreaterEqual(manifest["rules_count"], 17)
+        self.assertEqual(manifest["source_layout"]["name"], "lidded_cup_clarify")
+        self.assertEqual(len(manifest["dataflow_lineage"]), 6)
+        self.assertEqual(manifest["stage1_semantic_and_ledger"]["initial_clarification"]["status"], "needs_clarification")
         self.assertEqual(manifest["stage1_semantic_and_ledger"]["safe_task"]["status"], "ready_for_review")
+        self.assertIn("effective_speed_m_s", manifest["stage3_piper_bridge"]["safe_dispatch"]["safety_envelope"])
         self.assertEqual(manifest["stage1_semantic_and_ledger"]["blocked_task"]["status"], "blocked")
         self.assertTrue(manifest["stage1_semantic_and_ledger"]["blocked_task"]["safe_alternatives"])
         self.assertEqual(manifest["stage1_semantic_and_ledger"]["multistep_task"]["status"], "ready_for_review")
