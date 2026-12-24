@@ -257,6 +257,31 @@ code {{ background:#e2e8f0; padding:1px 5px; border-radius:4px; font-size:12px; 
       <div><img class="media" src="sim/poster_s4_sharp_avoid.png" alt="场景4"><div class="cap">场景 4：锐利螺丝刀 Box-SDF 绕避笔记本电脑</div></div>
     </div>
   </section>
+
+  <section class="card">
+    <h2>七、Franka Panda 7-DOF + 双 RGB-D 点云 PCA 感知 + ROS 2 Jazzy / RViz2（真机级三节点架构）</h2>
+    <p style="margin:0 0 12px;font-size:13.5px;color:var(--muted);">已安全融合 <code>laotangzuoju</code> 分支成果：基于官方 MuJoCo Menagerie <b>Franka Emika Panda 7-DOF</b> 模型与<b>严格传感器隔离</b>设计，感知与规划节点绝不读取任何仿真真值坐标，全部复用本项目 17 条统一安全规则。</p>
+    <div class="grid3">
+      <div class="box">
+        <b>1. 双 RGB-D 点云融合与 PCA 感知</b><br>
+        • 模块：<code>sim/rgbd_perception.py</code><br>
+        • 俯拍 + 侧前双深度相机反投影融合点云，自动估计桌面平面 <code>est_table_z</code><br>
+        • VLM 2D bbox 裁剪 / 纯深度连通域分割 + 分位数 3D 包围盒 + <b>PCA 主轴偏航角（yaw）</b>对齐刀具木柄抓点
+      </div>
+      <div class="box">
+        <b>2. ROS 2 Jazzy + RViz2 三节点严格隔离</b><br>
+        • <code>mujoco_sim_node.py</code>：仅发布 <code>/joint_states</code>、双相机 RGB-D 与 <code>/camera/fused_points</code><br>
+        • <code>safety_perception_node.py</code>：17 条规则分析、TF2 广播、禁飞柱 Marker 与人工确认服务<br>
+        • <code>motion_planner_node.py</code>：仅载入 Panda 自身运动学，7-DOF DLS-IK + 安全贝塞尔绕行
+      </div>
+      <div class="box">
+        <b>3. 独立 Web 控制台与启动命令</b><br>
+        • Panda Web 操作台：<code>python panda_web.py</code>（<code>:8766</code>）<br>
+        • ROS 2 演示面板：<code>python3 ros2_panel.py</code>（<code>:8777</code>）<br>
+        • 一键启动 ROS 2 + RViz2：<br><code>ros2 launch desk_safety_ros desk_safety.launch.py</code>
+      </div>
+    </div>
+  </section>
 </div></body></html>"""
     out_path.write_text(page, encoding="utf-8")
 

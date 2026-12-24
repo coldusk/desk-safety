@@ -1,7 +1,7 @@
 # Desk-Safety 项目全链路流程与 3 人团队分工明细（终版）
 
 > **文档定位**：面向《专业工程训练》课程 3 人开发与答辩小组，系统阐述**6 阶段有机闭环项目流程、模块间数据血缘契约、3 人精准分工矩阵、接口验收标准与答辩陈述排期**。
-> **当前项目交付状态**：17 条统一安全规则（v1.3）、79/79 全量自动化测试（Windows 69 + WSL MuJoCo 10）、15/15 离线回归、VLM 100% 协议通过率、同布局单双臂融合仿真、Mini-Safe-RAX 3 轮探索封存闭环、CFMs 100/100 U 形避障与 Piper 真机桥接。
+> **当前项目交付状态**：17 条统一安全规则（v1.3）、79/79 全量自动化测试（Windows 69 + WSL MuJoCo 10）、15/15 离线回归、VLM 100% 协议通过率、同布局单双臂融合仿真、Mini-Safe-RAX 3 轮探索封存闭环、CFMs 100/100 U 形避障、**Franka Emika Panda 7-DOF + 双 RGB-D 点云 PCA 感知 + ROS 2 Jazzy / RViz2 三节点工程包**与 Piper 真机桥接。
 
 ---
 
@@ -51,9 +51,9 @@
 
 | 成员 | 核心定位 | 负责的工程阶段 | 归属核心代码与资产 | 上下游接口契约 | 核心定量交付成果 |
 |---|---|---|---|---|---|
-| **成员 A** | **交互式 3D 布局、单臂 6-DOF 规划与多步仿真负责人** | 阶段 1（3D 布局源）+ 阶段 5（单臂 3D A\* 多步仿真） | `sim_editor.py`、`run_sim.py`、`sim/scene_builder.py`、`sim/planner_3d.py`、`sim/ik_controller.py`、`sim/camera.py`、`data/sim_layouts/*.json`、`tests/test_sim.py` | **向上**：提供 `sim_editor.py` 可视化编辑与 `.stl/.obj` 导入，产出标准 `layout.json`<br>**向下**：通过 `layout.json` 与 `load_editor_layout_for_dual_arm()` 对接总控编排器与双臂仿真 | 3D 交互布局编辑器、10/10 MuJoCo 仿真单测、LaoTang_desk2 多步抓放（小刀手柄抓握 + 手办稳态堆叠）GIF/报告、同布局单臂 3D A\*（`0` 违规 / `10.64 s`） |
-| **成员 B** | **双臂安全控制、Mini-Safe-RAX 自演化与 CFMs 理论验证负责人** | 阶段 4（WorldACI + Mini-Safe-RAX）+ 阶段 5（双臂 CRoSS-Dual & CFMs）+ 阶段 6（Piper 真机桥接） | `sim/mujoco_cross_sim.py`、`sim/mini_safe_rax.py`、`sim/cfm_u_trap_sim.py`、`safety/world_aci.py`、`safety/skill_library.py`、`safety/piper_bridge.py`、`run_unified_sim.py` | **向上**：消费成员 A 的 `layout.json` 与成员 C 的 `analyze()` 约束<br>**向下**：输出 Mini-Safe-RAX 封存参数、`cross_dual` 仿真指标与 Piper 真机安全包络 | 4 场景高清双臂仿真（20/20 零违规、提速 51.6%、`0.000 mm` 误差）、Mini-Safe-RAX 3 轮探索封存（2.5 s / 0 Token / 95% 封存）、CFMs U 形 100/100 零卡死、Piper 硬件互锁桥接 |
-| **成员 C** | **17 条安全规则库、VLM 感知评测、CRoSS 账本与全链路总控集成负责人** | 阶段 1（VLM 视觉感知）+ 阶段 2（17 条规则）+ 阶段 3（CRoSS 账本）+ 全链路总控门户与文档 | `data/rules.json`、`safety/core.py`、`safety/ledger.py`、`safety/provider.py`、`safety/preprocess.py`、`safety/mission_orchestrator.py`、`run_pipeline.py`、`app.py`、`evaluate.py`、`evaluate_vlm.py`、`docs/*` | **横向总控**：制定 `rules.json` 与 `mission_orchestrator.py` 统一数据契约，把成员 A、B 的成果无缝串入 `results/index.html` 与论文/PPT | 17 条可审计安全规则（v1.3）、VLM 实测 100% 协议通过率、15/15 离线回归、69/69 Windows 单测、`results/index.html` 一体化总控门户、课程 Word 报告与 12 页答辩 PPT |
+| **成员 A（`lizhenghai`）** | **交互式 3D 布局、单臂 6-DOF 规划与多步仿真负责人** | 阶段 1（3D 布局源）+ 阶段 2（堆叠/锐利规则扩展）+ 阶段 5（单臂 3D A\* 多步仿真） | `sim_editor.py`、`run_sim.py`、`sim/scene_builder.py`、`sim/planner_3d.py`、`sim/ik_controller.py`、`sim/camera.py`、`data/sim_layouts/*.json`、`tests/test_sim.py` | **向上**：提供 `sim_editor.py` 可视化编辑与 `.stl/.obj` 导入，产出标准 `layout.json`<br>**向下**：通过 `layout.json` 与 `load_editor_layout_for_dual_arm()` 对接总控编排器与双臂仿真 | 3D 交互布局编辑器、10/10 MuJoCo 仿真单测、LaoTang_desk2 多步抓放（小刀手柄抓握 + 手办稳态堆叠）GIF/报告、同布局单臂 3D A\*（`0` 违规 / `10.64 s`） |
+| **成员 B（`JuF-H`）** | **Franka Panda 7-DOF、双 RGB-D 点云 PCA 感知与 ROS 2 Jazzy / RViz2 负责人** | 阶段 1（双 RGB-D 无真值点云感知 + 云端 VLM 兼容）+ 阶段 5（Franka Panda 7-DOF 仿真）+ ROS 2 / RViz2 真机级节点架构 | `sim/panda_scene.py`、`sim/rgbd_perception.py`、`run_panda_sim.py`、`panda_web.py`、`ros2_panel.py`、`ros2_ws/src/desk_safety_ros/*`、`sim/assets/franka_emika_panda/*`、`safety/provider.py`（VLM 格式兼容） | **向上**：严格传感器隔离，仅订阅双相机 RGB-D 与 TF2，绝不读取仿真真值坐标<br>**向下**：复用 `safety.core.analyze()` 17 条统一安全规则，通过 ROS 2 话题/服务与 RViz2 / Web 面板交互 | Franka Panda 7-DOF DLS-IK 仿真、双视角融合点云（12 万+ 点）+ PCA 偏航角感知、ROS 2 Jazzy 三节点包（`mujoco_sim_node` / `safety_perception_node` / `motion_planner_node`）、双 Web 控制台（`:8766` / `:8777`） |
+| **成员 C（`coldusk` / `Tangzao-hustmser`）** | **17 条规则与 CRoSS 账本、双臂 CRoSS-Dual、Mini-Safe-RAX、CFMs 与总控集成负责人** | 阶段 2–3（17 条规则与 CRoSS 账本）+ 阶段 4（WorldACI + Mini-Safe-RAX）+ 阶段 5（双臂 & CFMs）+ 阶段 6（Piper 桥接与总控门户） | `data/rules.json`、`safety/core.py`、`safety/ledger.py`、`safety/world_aci.py`、`safety/skill_library.py`、`safety/piper_bridge.py`、`safety/mission_orchestrator.py`、`sim/mujoco_cross_sim.py`、`sim/mini_safe_rax.py`、`sim/cfm_u_trap_sim.py`、`run_pipeline.py`、`run_unified_sim.py`、`docs/*` | **横向总控**：制定 `rules.json` 与 `mission_orchestrator.py` 统一数据契约，把三方成果无缝串入 `results/index.html` 与论文/PPT | 17 条统一规则（v1.3）、69/69 Windows 单测、15/15 离线回归、双臂 20/20 零违规提速 51.6%（`0.000 mm` 误差）、Mini-Safe-RAX 2.5 s 三轮封存、CFMs 100/100 零卡死、`results/index.html` 总控门户、课程 Word 报告与 12 页 PPT |
 
 ---
 
@@ -80,5 +80,5 @@
 |---|---:|---|---|---|
 | **1. 痛点与 6 阶段有机闭环架构** | 2.0 分钟 | 成员 C | PPT P1～P4 + `results/index.html` 顶部 6 步血缘条 | 说明为何不能用黑箱 VLM 直接控臂；展示一条指令如何从单一 3D 布局源贯穿 17 条规则、SHA-256 冻结、CRoSS 账本直至真机包络 |
 | **2. 3D 布局编辑器与单臂 6-DOF 多步仿真** | 2.5 分钟 | 成员 A | `sim_editor.py` + `LaoTang_desk2` 动图 + 同布局单双臂对比表 | 展示 3D 交互式布景、带盖水杯二次澄清、小刀手柄抓握与易碎品堆叠避让，引出单臂绕行耗时长的问题 |
-| **3. 双臂 CRoSS-Dual、Mini-Safe-RAX 与 CFMs** | 3.5 分钟 | 成员 B | 三路超清视频 + 4 场景合辑 + Mini-Safe-RAX 演化图 + CFMs 图 | 讲清副臂移障为何实现 **0 违规 + 提速 51.6%（0.000 mm 误差）**；展示 Mini-Safe-RAX 2.5 s 三轮自动探索封存与 CFMs 100/100 消除 U 形死锁 |
-| **4. Piper 真机路线、工程验收与总结** | 1.5 分钟 | 成员 C | PPT P11～P12 + `79/79` 测试验收截图 | 展示 Piper 双臂真机安全包络编译与急停互锁、79 项自动化测试与诚实的实机边界说明 |
+| **3. Franka Panda 双 RGB-D 点云与 ROS 2 / RViz2** | 2.5 分钟 | 成员 B | `panda_web.py` / `ros2_panel.py` + RViz2 截图 | 讲清严格传感器隔离（不读真值）、双 RGB-D 融合点云 + PCA 朝向估计与 ROS 2 Jazzy 三节点架构如何平滑对接真机 |
+| **4. 双臂 CRoSS-Dual、Mini-Safe-RAX、CFMs 与总结** | 2.5 分钟 | 成员 C | 三路视频 + Mini-Safe-RAX 演化图 + CFMs 图 + `79/79` 验收 | 讲清双臂移障 **0 违规提速 51.6%**、Mini-Safe-RAX 2.5 s 封存、CFMs 100/100 零卡死与 Piper 真机路线 |
