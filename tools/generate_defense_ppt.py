@@ -139,7 +139,7 @@ def build_presentation() -> Path:
         ("13 条", "可审计安全规则库"),
         ("100%", "VLM 实测协议通过率"),
         ("20 / 20", "MuJoCo 双臂零违规"),
-        ("59 项", "自动化单元测试全绿"),
+        ("60 项", "自动化单元测试全绿"),
     ]
     for i, (num, desc) in enumerate(badges):
         bx = 0.9 + i * 2.95
@@ -218,9 +218,9 @@ def build_presentation() -> Path:
     _add_text(s5, 0.8, 1.55, 5.4, 0.4, "CRoSS 证据驱动维护（safety/ledger.py）", size=16, bold=True, color=C_BLUE)
     _add_bullets(s5, 0.8, 2.1, 5.45, 4.6, [
         "输入快照冻结：对场景 JSON + 指令 + 图像计算 SHA-256 哈希与时间戳，防止异步推理混用新旧观测。",
-        "三值风险状态机：明确区分 risky（含液）、safe（确认空）、unknown（未知），未知按保守策略处理。",
-        "遮挡与退出授权分离：复现蓝碗四段实验（有水 → 遮挡保留风险拒绝放行 → 丢跟踪仍保留 → 同一身份复测为空碗才解除）。",
-        "原子版本提交：每次地图/规则准入严格递增 commit_version，全程留存可追溯审计日志。"
+        "三值风险与遮挡保留：复现蓝碗四段实验（有水 → 遮挡保留拒绝放行 → 丢跟踪仍保留 → 复测为空碗才解除）。",
+        "Reflexion 反思安全替代：任务被 blocked 时自动生成安全替代指令或 CRoSS-Dual 双臂移障方案并在 HTML 展示。",
+        "相比端到端 VLA（如 π0.5）：支持显式约束注入、可解释冲突溯源与干预后自主局部重规划。"
     ], size=13, space_after=10)
 
     _add_rect(s5, 6.8, 1.35, 5.95, 5.55, C_WHITE, border_color=C_BORDER, radius=True)
@@ -286,10 +286,10 @@ def build_presentation() -> Path:
     _add_rect(s8, 0.55, 1.35, 6.0, 5.5, C_WHITE, border_color=C_BORDER, radius=True)
     _add_text(s8, 0.8, 1.55, 5.5, 0.4, "仿真控制与 CBF 安全滤波设计", size=15.5, bold=True, color=C_NAVY)
     _add_bullets(s8, 0.8, 2.1, 5.5, 4.5, [
-        "双 6-DoF 机械臂桌面场景：主臂（蓝）负责持液搬运，副臂（绿）负责 CRoSS-Dual 移障；50 Hz 阻尼最小二乘雅可比 IK 实时求解。",
-        "电子设备禁飞柱体 CBF：定义 h(x) = ||x - c||² - R² ≥ 0（R = 0.175 m），通过一阶 CBF-QP 解析投影实时修正越界速度。",
-        "姿态与限速执行：执行 LIQUID_UPRIGHT 规则，将水杯倾角锁定在 ≤4°（远低于 10° 红线）、线速度限制在 0.048 m/s。",
-        "CRoSS-Dual 四阶段闭环：副臂慢速接近 → 移走笔记本至安全停放区 → 证据账本核实清空并提交 → 主臂平稳直行送达。"
+        "双 6-DoF 机械臂桌面场景：主臂（蓝）持液搬运，副臂（绿）移障；50 Hz 解析肘部向上 IK 杜绝连杆穿桌穿模。",
+        "动力学速度项 CBF-QP：计入径向接近刹车裕度 R_eff = R + v_in²/(2a_max)，实时过滤越界速度。",
+        "姿态与限速执行：执行 LIQUID_UPRIGHT 规则，将水杯倾角锁定在 ≤3.8°（远低于 10° 红线）、线速度 ≤0.048 m/s。",
+        "CRoSS-Dual 四阶段闭环：副臂慢速接近 → 移走笔记本至安全区 → 证据账本核实清空 → 主臂平稳直行送达。"
     ], size=12.5, space_after=10)
 
     _add_rect(s8, 6.85, 1.35, 5.9, 5.5, C_NAVY, border_color=C_BLUE, radius=True)
@@ -307,7 +307,7 @@ def build_presentation() -> Path:
 
     # ---------------- Slide 9: 20 次蒙特卡洛仿真对照 ----------------
     s9 = prs.slides.add_slide(blank)
-    _add_header(s9, "08  MuJoCo 20 次随机桌面蒙特卡洛对照实验", "CRoSS-Dual 实现 20/20 完成、0/20 违规，且比单臂 CBF 绕行提速 21.6%", 9)
+    _add_header(s9, "08  MuJoCo 20 次随机桌面蒙特卡洛对照实验", "CRoSS-Dual 实现 20/20 完成、0/20 违规、0.0mm 脱离，移障后提速 51.6%", 9)
     bar_img = ROOT / "results" / "sim" / "cross_dual_table.png"
     if bar_img.exists():
         s9.shapes.add_picture(str(bar_img), Inches(0.55), Inches(1.25), width=Inches(7.35))
@@ -315,10 +315,10 @@ def build_presentation() -> Path:
         s9, 0.55, 4.85, 12.2, 2.25,
         ["对照方法", "完成任务", "进入禁区", "平均最大倾角", "平均最大速度", "平均最小净空", "平均耗时"],
         [
-            ["Collision-Only（仅避碰）", "20/20 (100%)", "20/20 (100%)", "19.99°", "0.1600 m/s", "0.0116 m", "5.09 s"],
-            ["Always-Block（始终禁止）", "0/20 (0%)", "0/20 (0%)", "0.00°", "0.0000 m/s", "0.2519 m", "0.00 s"],
-            ["Single-Arm CBF（单臂绕行）", "17/20 (85%)", "0/20 (0%)", "3.80°", "0.0480 m/s", "0.1850 m", "19.93 s"],
-            ["CRoSS-Dual（双臂移障+CBF）", "20/20 (100%)", "0/20 (0%)", "3.80°", "0.0480 m/s", "0.2493 m", "15.63 s"],
+            ["Collision-Only（仅避碰）", "20/20 (100%)", "20/20 (100%)", "19.99°", "0.1800 m/s", "-0.1191 m", "4.12 s"],
+            ["Always-Block（始终禁止）", "0/20 (0%)", "0/20 (0%)", "0.00°", "0.0000 m/s", "0.0812 m", "0.00 s"],
+            ["Single-Arm CBF（单臂绕行）", "20/20 (100%)", "0/20 (0%)", "3.80°", "0.0480 m/s", "0.0122 m", "18.77 s"],
+            ["CRoSS-Dual（双臂移障+巡航）", "20/20 (100%)", "0/20 (0%)", "5.60°", "0.0950 m/s", "0.0697 m", "9.09 s"],
         ],
         font_size=11,
     )
@@ -326,8 +326,8 @@ def build_presentation() -> Path:
     _add_text(s9, 8.35, 1.45, 4.15, 0.4, "核心实验结论", size=15, bold=True, color=C_GREEN)
     _add_bullets(s9, 8.35, 1.95, 4.15, 2.5, [
         "仅避碰基线 100% 越过电子设备上空且倾角近 20°，极易洒水短路。",
-        "单臂 CBF 零违规，但大范围绕行耗时长（19.93 s）且 3/20 超时。",
-        "CRoSS-Dual 兼顾 100% 完成与 0% 违规，耗时缩短 21.6%。",
+        "单臂 Box-SDF CBF 零违规，但贴近禁区限速绕行耗时 18.77 s。",
+        "CRoSS-Dual 移障清空后安全提速至 0.095 m/s，耗时缩至 9.09 s（提速 51.6%）。",
         "高危指令（放到电脑上方）由门控 100% 拦截，0 秒静止。"
     ], size=12, space_after=8)
 
@@ -354,14 +354,14 @@ def build_presentation() -> Path:
         [
             ["成员 A（仿真与控制）", "sim/mujoco_cross_sim.py · safety/world_aci.py", "MuJoCo 双臂仿真、CBF-QP 滤波、20 次蒙特卡洛实验、物理曲线与三路视频"],
             ["成员 B（感知与评测）", "safety/provider.py · preprocess.py · evaluate_vlm.py", "Ollama qwen2.5vl:7b 10 样例实测（0%→100%）、大图提速 3 倍、测试集采集"],
-            ["成员 C（架构与交付）", "safety/core.py · ledger.py · app.py · docs/", "13 条规则库、CRoSS 证据账本、Web/EXE 工作台、59 项测试、论文与答辩 PPT"],
+            ["成员 C（架构与交付）", "safety/core.py · ledger.py · app.py · docs/", "13 条规则库、CRoSS 账本、Reflexion 替代、Web/EXE、60 项测试、论文与 PPT"],
         ],
         font_size=11.5,
     )
     _add_rect(s11, 0.55, 4.05, 5.95, 2.85, C_BLUE_LIGHT, border_color=C_BLUE, radius=True)
     _add_text(s11, 0.8, 4.22, 5.4, 0.36, "软件工程质量与可复现性", size=14.5, bold=True, color=C_BLUE)
     _add_bullets(s11, 0.8, 4.65, 5.45, 2.1, [
-        "自动化测试：59 / 59 项单元测试 100% 通过（0 失败、0 跳过）。",
+        "自动化测试：60 / 60 项单元测试 100% 通过（0 失败、0 跳过）。",
         "离线回归：15 条回归样例启用规则 100% 通过，关键规则 0 漏检。",
         "版本托管：完整代码、文档、实测数据与视频均托管于 GitHub。"
     ], size=12.5, space_after=8)
@@ -383,7 +383,7 @@ def build_presentation() -> Path:
     _add_bullets(s12, 0.9, 3.25, 11.2, 2.5, [
         "语义与规则解耦：qwen2.5vl:7b 提取事实 + 13 条可审计规则库 + 人工澄清，实现 100% 高危拦截与 0 误阻止。",
         "证据账本保底：CRoSS 输入冻结 + 遮挡保守保留，堵住异步串帧与跟踪丢失导致的安全漏洞。",
-        "双臂仿真验证：MuJoCo 20 次实测证明 CRoSS-Dual 实现 20/20 完成、0/20 违规，较单臂绕行提速 21.6%。"
+        "双臂仿真验证：MuJoCo 4 大场景与 20 次实测证明 CRoSS-Dual 实现 20/20 完成、0/20 违规，提速 51.6%。"
     ], size=15, color=RGBColor(0xE2, 0xE8, 0xF0), space_after=14)
     _add_text(s12, 0.9, 6.05, 11.5, 0.7, "感谢各位老师聆听！请各位老师批评指正（Q & A）", size=22, bold=True, color=RGBColor(0x60, 0xA5, 0xFA))
 

@@ -209,6 +209,18 @@ def render_html(result, scene_image_bytes=None):
         + "</div>"
         if human_notes else ""
     )
+    alts = result.get("safe_alternatives") or []
+    alt_html = (
+        '<div class="altbox"><strong>💡 Reflexion 安全替代建议：</strong><ul>'
+        + "".join(f"<li>{_esc(s)}</li>" for s in alts)
+        + "</ul></div>"
+        if alts else ""
+    )
+    snap = result.get("input_snapshot") or {}
+    snap_badge = (
+        f'<span class="badge" style="color:#334155;background:#f1f5f9;border-color:#cbd5e1;">输入冻结：{_esc(snap.get("snapshot_id", ""))}</span>'
+        if snap.get("snapshot_id") else ""
+    )
 
     plan_html = "".join(f'<li><span class="stepno">{s["index"]}</span>{_esc(s["description"])}'
                         f'<span class="muted">（{_esc(s.get("state", "not_executed"))}）</span></li>'
@@ -256,6 +268,8 @@ h2 {{ font-size:16px; margin:0 0 12px; padding-left:10px; border-left:4px solid 
 ul.issues {{ margin:0; padding-left:20px; }}
 ul.issues li.ok {{ color:#2e8b57; }}
 .humanbox {{ margin-top:10px; padding:8px 12px; border-radius:8px; background:#e8f5ee; border:1px solid #b6dfc8; color:#1d6b42; font-size:13px; }}
+.altbox {{ margin-top:10px; padding:10px 14px; border-radius:8px; background:#eff6ff; border:1px solid #bfdbfe; color:#1e40af; font-size:13px; }}
+.altbox ul {{ margin:6px 0 0; padding-left:18px; }}
 .constraint {{ border:1px solid var(--line); border-left:4px solid #4c7fe0; border-radius:10px; padding:12px 14px; margin-bottom:12px; background:#fbfcfe; }}
 .chead {{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; margin-bottom:6px; }}
 .rid {{ font-family:ui-monospace,Consolas,monospace; font-weight:700; }}
@@ -278,6 +292,7 @@ footer ul {{ margin:6px 0 0; padding-left:18px; }}
     <span>来源：{_esc(result.get("source", ""))}</span>
     {f'<span>模型：{_esc(result["model"])}</span>' if result.get("model") else ""}
     {'<span class="badge" style="color:#1d6b42;background:#e8f5ee;border-color:#1d6b4240;">含人工澄清</span>' if human_notes else ""}
+    {snap_badge}
     <span>耗时：{_esc(result.get("elapsed_ms", "—"))} ms</span>
     <span>规则：{"已启用" if result.get("rules_enabled") else "已关闭（消融对照）"}</span>
     <span>可执行：{"否" if not result.get("executable") else "是"}</span>
@@ -288,7 +303,7 @@ footer ul {{ margin:6px 0 0; padding-left:18px; }}
 
 <section class="card"><h2>任务解析</h2><div class="tgrid">{_render_task(task)}</div></section>
 
-<section class="card"><h2>需要处理的信息 / 澄清与禁止项</h2><ul class="issues">{issue_html}</ul>{human_html}</section>
+<section class="card"><h2>需要处理的信息 / 澄清与禁止项</h2><ul class="issues">{issue_html}</ul>{human_html}{alt_html}</section>
 
 <section class="card"><h2>安全约束（{len(result.get("constraints", []))} 条）</h2>
 {"".join(constraints_html) or '<p class="muted">无约束（可能已关闭规则）。</p>'}</section>

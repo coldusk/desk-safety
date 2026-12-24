@@ -6,6 +6,7 @@
 - 未知属性保留 None 而不臆测；状态判定优先 blocked，其次 needs_clarification。
 """
 import copy
+import hashlib
 import json
 import math
 import re
@@ -318,10 +319,41 @@ def analyze(scene, command, task_spec=None, use_rules: bool = True,
         else:
             actions += ["人工定义接触点、允许接触力并验证", "规划接近、受控接触并撤离"]
         plan = [{"index": i + 1, "description": s, "state": "not_executed"} for i, s in enumerate(actions)]
-    return {"schema_version": "1.0", "status": status, "executable": False, "source": source,
+    # Reflexion 反思式安全替代建议（源自周报三反思闭环 + 周报二 CRoSS-Dual 双臂移障）
+    safe_alternatives: list[str] = []
+    triggered_ids = {c["rule_id"] for c in constraints}
+    if status == STATUS_BLOCKED:
+        if "LIQUID_ELECTRICAL" in triggered_ids and destination and spec["direction"] == "above":
+            dest_name = destination.get("id", "电子设备")
+            safe_alternatives.append(
+                f"修改目标方向：改为放置到 {dest_name} 的安全侧方（如「放到{dest_name}左边/右边」并保持 ≥0.15 m 净空）。"
+            )
+            safe_alternatives.append(
+                f"启用 CRoSS-Dual 双臂协作移障：先由副臂将 {dest_name} 移至安全停放区并经证据账本核实清空，再由主臂平稳持液通行。"
+            )
+        if "ELECTRICAL_TOUCH" in triggered_ids:
+            safe_alternatives.append("先执行断电与人工安全隔离规程，或改用专用绝缘工具操作，禁止未授权机械臂直接触碰。")
+        if "FRAGILE_STACK_PROHIBIT" in triggered_ids and destination:
+            safe_alternatives.append(f"改为放置到 {destination.get('id', '目标')} 旁边的空白桌面区域，禁止直接堆叠在易碎品/容器正上方。")
+        if "SHARP_ELECTRICAL_PROHIBIT" in triggered_ids and destination:
+            safe_alternatives.append(f"规划绕离 {destination.get('id', '电子设备')} ≥0.15 m 的侧向路径，或先将电子设备移离工作区。")
+    elif status == STATUS_CLARIFY:
+        if any("液体" in m for m in issues):
+            safe_alternatives.append("现场人工确认容器是否含液体（Web 端一键点击「含液体 / 空容器」，或命令行加 -i / --confirm-liquid）。")
+        if any("多个匹配物体" in m for m in issues):
+            safe_alternatives.append("在指令中补充目标物体的颜色或材质（例如「拿起蓝色陶瓷水杯」）以消除歧义。")
+
+    # 输入快照 SHA-256 冻结（呼应周报二 CRoSS 输入冻结溯源）
+    canonical = json.dumps({"scene": scene, "command": command}, ensure_ascii=False, sort_keys=True, separators=(",", ":"))
+    input_sha256 = hashlib.sha256(canonical.encode("utf-8")).hexdigest()
+
+    return {"schema_version": "1.1", "status": status, "executable": False, "source": source,
             "command": command, "scene": scene, "task": task, "constraints": constraints,
             "obstacles": [o["id"] for o in scene["objects"] if not target or o["id"] != target["id"]],
-            "clarifications": issues, "blocked_reasons": reasons, "task_plan": plan,
+            "clarifications": issues, "blocked_reasons": reasons,
+            "safe_alternatives": safe_alternatives,
+            "input_snapshot": {"snapshot_id": f"snap_{input_sha256[:12]}", "input_sha256": input_sha256},
+            "task_plan": plan,
             "rules_enabled": use_rules,
             "limitations": ["仅输出待审核任务规范，不执行机器人动作。", "无深度、标定和轨迹碰撞检测，不能推导真实可达性。",
                             "数值为教学初值，不构成实机安全认证；图像左右按观察者视角解释。"]}

@@ -1,5 +1,6 @@
 {
   "engine": "MuJoCo",
+  "arm_reach_m": 0.9,
   "trials_per_mode": 20,
   "summary": [
     {
@@ -11,9 +12,10 @@
       "completion_rate": 1.0,
       "violation_rate": 1.0,
       "avg_max_tilt_deg": 19.99,
-      "avg_max_speed_m_s": 0.16,
-      "avg_min_elec_dist_m": 0.0116,
-      "avg_duration_s": 5.09
+      "avg_max_speed_m_s": 0.18,
+      "avg_min_elec_clearance_m": -0.1191,
+      "max_grip_err_mm": 0.0,
+      "avg_duration_s": 4.12
     },
     {
       "mode": "always_block",
@@ -25,21 +27,23 @@
       "violation_rate": 0.0,
       "avg_max_tilt_deg": 0.0,
       "avg_max_speed_m_s": 0.0,
-      "avg_min_elec_dist_m": 0.2519,
+      "avg_min_elec_clearance_m": 0.0812,
+      "max_grip_err_mm": 0.0,
       "avg_duration_s": 0.0
     },
     {
       "mode": "single_arm_cbf",
       "label": "Single-Arm CBF",
       "trials": 20,
-      "completed": 17,
+      "completed": 20,
       "entered_nofly": 0,
-      "completion_rate": 0.85,
+      "completion_rate": 1.0,
       "violation_rate": 0.0,
       "avg_max_tilt_deg": 3.8,
       "avg_max_speed_m_s": 0.048,
-      "avg_min_elec_dist_m": 0.185,
-      "avg_duration_s": 19.93
+      "avg_min_elec_clearance_m": 0.0122,
+      "max_grip_err_mm": 0.0,
+      "avg_duration_s": 18.77
     },
     {
       "mode": "cross_dual",
@@ -49,10 +53,43 @@
       "entered_nofly": 0,
       "completion_rate": 1.0,
       "violation_rate": 0.0,
-      "avg_max_tilt_deg": 3.8,
-      "avg_max_speed_m_s": 0.048,
-      "avg_min_elec_dist_m": 0.2493,
-      "avg_duration_s": 15.63
+      "avg_max_tilt_deg": 5.6,
+      "avg_max_speed_m_s": 0.095,
+      "avg_min_elec_clearance_m": 0.0697,
+      "max_grip_err_mm": 0.0,
+      "avg_duration_s": 9.09
+    }
+  ],
+  "multi_scenarios": [
+    {
+      "scenario": "s2_power_strip",
+      "title": "满液水杯(92%) + 细长插线板禁飞框 + 纸盒避让框",
+      "completed": true,
+      "entered_nofly": false,
+      "max_tilt_deg": 2.5,
+      "max_speed_m_s": 0.03,
+      "max_grip_err_mm": 0.0,
+      "duration_s": 32.28
+    },
+    {
+      "scenario": "s3_occlusion",
+      "title": "CRoSS 遮挡悬停 -> 撤离复测核实 -> 双臂高效送达",
+      "completed": true,
+      "entered_nofly": false,
+      "max_tilt_deg": 5.6,
+      "max_speed_m_s": 0.095,
+      "max_grip_err_mm": 0.0,
+      "duration_s": 11.98
+    },
+    {
+      "scenario": "s4_sharp_tool",
+      "title": "锐利螺丝刀 Box-SDF 绕避笔记本电脑",
+      "completed": true,
+      "entered_nofly": false,
+      "max_tilt_deg": 1.8,
+      "max_speed_m_s": 0.048,
+      "max_grip_err_mm": 0.0,
+      "duration_s": 19.14
     }
   ],
   "blocked_command_gate": {

@@ -184,6 +184,19 @@ class TestWorldACI(unittest.TestCase):
         self.assertEqual(r_sharp["status"], STATUS_BLOCKED)
         self.assertIn("SHARP_ELECTRICAL_PROHIBIT", {c["rule_id"] for c in r_sharp["constraints"]})
 
+    def test_reflexion_safe_alternatives_and_html_render(self):
+        from safety.core import STATUS_BLOCKED, analyze
+        from safety.visualize import render_html
+
+        res = analyze(_sample_scene(True, "partial"), "把蓝色碗放到电脑上方")
+        self.assertEqual(res["status"], STATUS_BLOCKED)
+        self.assertIn("input_snapshot", res)
+        self.assertTrue(res["input_snapshot"]["snapshot_id"].startswith("snap_"))
+        self.assertTrue(any("CRoSS-Dual" in s for s in res["safe_alternatives"]))
+        html = render_html(res)
+        self.assertIn("Reflexion 安全替代建议", html)
+        self.assertIn(res["input_snapshot"]["snapshot_id"], html)
+
 
 if __name__ == "__main__":
     unittest.main()

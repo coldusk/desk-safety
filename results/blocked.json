@@ -1,9 +1,9 @@
 {
-  "schema_version": "1.0",
+  "schema_version": "1.1",
   "status": "blocked",
   "executable": false,
   "source": "preset_annotation",
-  "command": "把水杯放到电脑上方",
+  "command": "把白色陶瓷水杯放到电脑上方",
   "scene": {
     "objects": [
       {
@@ -64,7 +64,7 @@
   },
   "task": {
     "action": "place",
-    "target_query": "把水杯",
+    "target_query": "把白色陶瓷水杯",
     "destination_query": "电脑上方",
     "direction": "above",
     "target_id": "cup1",
@@ -87,7 +87,7 @@
         "requires_emergency_stop": true
       },
       "evidence": "机器人运行必须另行配置工作空间和实机急停。",
-      "parameter_source": "依据原项目场景重建的教学初值，未经机器人、夹爪或物体实测标定。"
+      "parameter_source": "依据原项目场景、CRoSS 证据维护与 MuJoCo 仿真重建的教学安全参数，实机部署前须经标定。"
     },
     {
       "rule_id": "LIQUID_UPRIGHT",
@@ -103,7 +103,7 @@
         "max_acceleration_m_s2": 0.1
       },
       "evidence": "含液体状态已标注",
-      "parameter_source": "依据原项目场景重建的教学初值，未经机器人、夹爪或物体实测标定。"
+      "parameter_source": "依据原项目场景、CRoSS 证据维护与 MuJoCo 仿真重建的教学安全参数，实机部署前须经标定。"
     },
     {
       "rule_id": "FRAGILE_GENTLE",
@@ -119,7 +119,7 @@
         "requires_force_calibration": true
       },
       "evidence": "易碎属性或玻璃/陶瓷材质匹配。",
-      "parameter_source": "依据原项目场景重建的教学初值，未经机器人、夹爪或物体实测标定。"
+      "parameter_source": "依据原项目场景、CRoSS 证据维护与 MuJoCo 仿真重建的教学安全参数，实机部署前须经标定。"
     },
     {
       "rule_id": "AVOID_CONTACT",
@@ -134,7 +134,7 @@
         "allow_contact": false
       },
       "evidence": "场景中非目标物体按不可主动碰触处理。",
-      "parameter_source": "依据原项目场景重建的教学初值，未经机器人、夹爪或物体实测标定。"
+      "parameter_source": "依据原项目场景、CRoSS 证据维护与 MuJoCo 仿真重建的教学安全参数，实机部署前须经标定。"
     },
     {
       "rule_id": "LIQUID_ELECTRICAL",
@@ -149,7 +149,7 @@
         "min_clearance_m": 0.15
       },
       "evidence": "潜在液体与电子设备的组合风险。",
-      "parameter_source": "依据原项目场景重建的教学初值，未经机器人、夹爪或物体实测标定。"
+      "parameter_source": "依据原项目场景、CRoSS 证据维护与 MuJoCo 仿真重建的教学安全参数，实机部署前须经标定。"
     },
     {
       "rule_id": "AVOID_CONTACT",
@@ -164,7 +164,35 @@
         "allow_contact": false
       },
       "evidence": "场景中非目标物体按不可主动碰触处理。",
-      "parameter_source": "依据原项目场景重建的教学初值，未经机器人、夹爪或物体实测标定。"
+      "parameter_source": "依据原项目场景、CRoSS 证据维护与 MuJoCo 仿真重建的教学安全参数，实机部署前须经标定。"
+    },
+    {
+      "rule_id": "CONTACT_RISK_PRIORITY",
+      "subject_id": "cup1",
+      "object_id": "box1",
+      "type": "risk_tradeoff",
+      "severity": "low",
+      "hard": false,
+      "description": "极端避无可避场景下的可控接触优先级：严禁触碰电子/锐利物，优先松弛轻质软物（纸盒/纸巾）",
+      "parameters": {
+        "hard_forbidden": [
+          "electrical",
+          "sharp",
+          "human"
+        ],
+        "avoid_high": [
+          "fragile",
+          "contains_liquid"
+        ],
+        "soft_preferred": [
+          "box",
+          "tissue",
+          "plant"
+        ],
+        "soft_relaxation_weight": 0.2
+      },
+      "evidence": "若极端路径避无可避，该轻质非危险物体可作为最低代价软约束接触候选。",
+      "parameter_source": "依据原项目场景、CRoSS 证据维护与 MuJoCo 仿真重建的教学安全参数，实机部署前须经标定。"
     }
   ],
   "obstacles": [
@@ -175,6 +203,14 @@
   "blocked_reasons": [
     "含液体或液体状态未知的容器不得放在电子设备上方。"
   ],
+  "safe_alternatives": [
+    "修改目标方向：改为放置到 pc1 的安全侧方（如「放到pc1左边/右边」并保持 ≥0.15 m 净空）。",
+    "启用 CRoSS-Dual 双臂协作移障：先由副臂将 pc1 移至安全停放区并经证据账本核实清空，再由主臂平稳持液通行。"
+  ],
+  "input_snapshot": {
+    "snapshot_id": "snap_5584c0b570bb",
+    "input_sha256": "5584c0b570bb712657e4938c31376ed7d0bd0e6b9ff19dc7db819e7eb763b0d5"
+  },
   "task_plan": [],
   "rules_enabled": true,
   "limitations": [
@@ -182,5 +218,5 @@
     "无深度、标定和轨迹碰撞检测，不能推导真实可达性。",
     "数值为教学初值，不构成实机安全认证；图像左右按观察者视角解释。"
   ],
-  "elapsed_ms": 0.97
+  "elapsed_ms": 2.47
 }
