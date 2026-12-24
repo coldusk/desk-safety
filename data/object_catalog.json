@@ -180,9 +180,12 @@
       }
     },
     "knife": {
+      "label": "小刀",
       "aliases": [
         "刀具",
         "小刀",
+        "水果刀",
+        "美工刀",
         "刀",
         "knife"
       ],
@@ -191,15 +194,49 @@
       "fragile": false,
       "sharp": true,
       "sim_model": {
-        "shape": "box",
+        "shape": "knife",
         "size": [
-          0.08,
-          0.012,
+          0.085,
+          0.015,
           0.008
         ],
         "default_color": "silver",
-        "grasp_height_ratio": 0.5,
+        "grasp_height_ratio": 0.55,
+        "grasp_offset_local": [
+          -0.042,
+          0.0,
+          0.0
+        ],
         "mass": 0.12
+      }
+    },
+    "scissors": {
+      "label": "剪刀",
+      "aliases": [
+        "剪刀",
+        "美工剪",
+        "剪",
+        "scissors"
+      ],
+      "is_container": false,
+      "electrical": false,
+      "fragile": false,
+      "sharp": true,
+      "sim_model": {
+        "shape": "scissors",
+        "size": [
+          0.075,
+          0.022,
+          0.008
+        ],
+        "default_color": "blue",
+        "grasp_height_ratio": 0.55,
+        "grasp_offset_local": [
+          -0.036,
+          0.0,
+          0.0
+        ],
+        "mass": 0.14
       }
     },
     "plant": {

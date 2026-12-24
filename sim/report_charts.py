@@ -12,16 +12,18 @@ def save_gif(frames: list, path: Path, fps: int = 12) -> Path | None:
         return None
     path = Path(path)
     path.parent.mkdir(parents=True, exist_ok=True)
+    tmp_path = path.with_suffix(".tmp.gif")
     pil_frames = [Image.fromarray(f) for f in frames]
     duration_ms = max(40, int(1000 / fps))
     pil_frames[0].save(
-        path,
+        tmp_path,
         save_all=True,
         append_images=pil_frames[1:],
         duration=duration_ms,
         loop=0,
-        optimize=True,
+        optimize=False,
     )
+    tmp_path.replace(path)
     return path
 
 

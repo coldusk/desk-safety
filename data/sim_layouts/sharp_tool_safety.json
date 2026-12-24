@@ -1,0 +1,76 @@
+{
+  "name": "sharp_tool_safety",
+  "description": "锋利物品安全收纳场景：右侧斜放的带柄小刀（旋转35°）、中央银色笔记本电脑、左前侧易碎手办与左后侧红色收纳纸盒。演示运动前锋利物人工确认、夹爪偏航角自动对准刀柄抓取，以及绕行电脑与易碎品安全收纳。",
+  "default_command": "把小刀放到盒子左边",
+  "objects": [
+    {
+      "id": "knife1",
+      "category": "knife",
+      "color": "silver",
+      "material": "metal",
+      "contains_liquid": false,
+      "fill_level": "empty",
+      "fragile": false,
+      "electrical": false,
+      "sharp": true,
+      "pos": [
+        0.26,
+        0.02
+      ],
+      "rot": [
+        0,
+        0,
+        35
+      ],
+      "evidence": "桌面右侧斜放的带柄小刀，银色刀刃与深色手柄清晰可见"
+    },
+    {
+      "id": "pc1",
+      "category": "laptop",
+      "color": "silver",
+      "material": "metal",
+      "contains_liquid": false,
+      "fill_level": "empty",
+      "fragile": false,
+      "electrical": true,
+      "sharp": false,
+      "pos": [
+        0.0,
+        0.13
+      ],
+      "evidence": "桌面中央打开的银色笔记本电脑"
+    },
+    {
+      "id": "figure1",
+      "category": "anime_figure",
+      "color": "white",
+      "material": "unknown",
+      "contains_liquid": false,
+      "fill_level": "empty",
+      "fragile": true,
+      "electrical": false,
+      "sharp": false,
+      "pos": [
+        -0.02,
+        -0.08
+      ],
+      "evidence": "桌面中前侧白色易碎手办"
+    },
+    {
+      "id": "box1",
+      "category": "box",
+      "color": "red",
+      "material": "paper",
+      "contains_liquid": false,
+      "fill_level": "empty",
+      "fragile": false,
+      "electrical": false,
+      "sharp": false,
+      "pos": [
+        -0.28,
+        0.02
+      ],
+      "evidence": "桌面左侧红色收纳纸盒"
+    }
+  ]
+}

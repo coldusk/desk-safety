@@ -10,7 +10,9 @@ import numpy as np
 from safety.core import (
     analyze,
     apply_liquid_clarification,
+    apply_sharp_confirmation,
     get_pending_liquid_target,
+    get_pending_sharp_target,
 )
 from safety.provider import recognize
 from sim.camera import capture_rgbd, pixel_to_world, world_to_normalized_bbox
@@ -74,7 +76,10 @@ def align_detected_objects_to_3d(
                 "category": item["raw"].get("category", "box"),
                 "pos_3d": pos,
                 "size": item.get("world_size") or item["spec"]["size"],
+                "local_size": item["spec"]["size"],
+                "rot_deg": item.get("rot_deg") or [0.0, 0.0, 0.0],
                 "grasp_ratio": item["spec"]["grasp_ratio"],
+                "grasp_offset_local": item["spec"].get("grasp_offset_local") or [0.0, 0.0, 0.0],
                 "body_name": f"obj_{oid}",
             })
 
@@ -120,39 +125,29 @@ def align_detected_objects_to_3d(
                 "category": det_cat,
                 "pos_3d": match["pos_3d"].copy(),
                 "size": list(match["size"]),
+                "local_size": list(match["local_size"]),
+                "rot_deg": list(match["rot_deg"]),
                 "grasp_ratio": match["grasp_ratio"],
+                "grasp_offset_local": list(match["grasp_offset_local"]),
                 "depth_proj_3d": depth_proj.tolist() if depth_proj is not None else None,
                 "alignment_error_m": round(err_m, 4),
             }
     return aligned
 
 
-def perceive_and_analyze(
-    model: mujoco.MjModel,
-    data: mujoco.MjData,
-    placed_objects: list[dict],
+def resolve_pre_motion_confirmations(
+    result: dict,
     command: str,
     *,
-    use_vlm: bool = False,
-    confirm_liquid: str | None = None,
-    interactive: bool = False,
+    task_spec=None,
     use_rules: bool = True,
+    source: str = "sim_ground_truth",
+    confirm_liquid: str | None = None,
+    confirm_sharp: str | None = None,
+    interactive: bool = False,
 ) -> dict:
-    """拍取虚拟相机 RGB-D 图像 → 调用 desk-safety 规则分析 → 运动前二次澄清 → 对齐 3D 坐标。"""
-    rgb_png, rgb_np, depth, cam_params = capture_rgbd(model, data, cam_name="desk_cam")
-
-    task_spec = None
-    if use_vlm:
-        data_url = "data:image/png;base64," + base64.b64encode(rgb_png).decode("ascii")
-        scene, task_spec = recognize(data_url, command)
-        source = "vlm_inference"
-    else:
-        scene = _offline_scene_from_layout(model, data, placed_objects, cam_params)
-        source = "sim_ground_truth"
-
-    result = analyze(scene, command, task_spec, use_rules=use_rules, source=source)
-    if use_vlm and os.environ.get("VLM_MODEL"):
-        result["model"] = os.environ.get("VLM_MODEL")
+    """机械臂运动前的人工确认闭环（支持液体未知容器二次澄清 + 锐利物品仅抓手柄安全确认）。"""
+    notes: list[str] = list(result.get("human_clarifications") or [])
 
     pending = get_pending_liquid_target(result)
     confirmed_val = None
@@ -162,7 +157,7 @@ def perceive_and_analyze(
         elif interactive:
             print(
                 "\n============================================================\n"
-                "⚠️ [机械臂运动前 · 二次人工澄清]\n"
+                "⚠️ [机械臂运动前 · 液体状态二次澄清]\n"
                 f"目标物体：{pending['object_id']} ({pending['category']})\n"
                 f"视觉依据：{pending['evidence']}\n"
                 "由于容器盖着盖子或内部不可见，机械臂在开始运动前需要您确认杯内是否有水：\n"
@@ -180,15 +175,81 @@ def perceive_and_analyze(
                 confirmed_val = True
             elif ans in ("n", "no", "否", "0"):
                 confirmed_val = False
-
     if pending and confirmed_val is not None:
         clarified_scene, note = apply_liquid_clarification(
             result["scene"], pending["object_id"], confirmed_val
         )
         result = analyze(clarified_scene, command, task_spec, use_rules=use_rules, source=source)
-        result["human_clarifications"] = [note]
-        if use_vlm and os.environ.get("VLM_MODEL"):
-            result["model"] = os.environ.get("VLM_MODEL")
+        notes.append(note)
+
+    pending_sharp = get_pending_sharp_target(result)
+    sharp_ok = None
+    if pending_sharp:
+        if confirm_sharp in ("yes", "no"):
+            sharp_ok = confirm_sharp == "yes"
+        elif interactive:
+            print(
+                "\n============================================================\n"
+                "⚠️ [机械臂运动前 · 锐利物品安全确认]\n"
+                f"目标物体：{pending_sharp['object_id']} ({pending_sharp['category']})\n"
+                f"视觉依据：{pending_sharp['evidence']}\n"
+                "检测到锋利边缘！请确认是否启用仅抓手柄端 + 限速 + 电子/易碎品绕行策略：\n"
+                "  [y] 确认安全（机械臂将自动对齐手柄端抓取，并绕开电子设备与易碎品）\n"
+                "  [n / 直接回车] 取消（机械臂保持静止）\n"
+                "============================================================\n"
+                "请输入 y / n：",
+                file=sys.stderr,
+                end="",
+                flush=True,
+            )
+            ans = sys.stdin.readline().strip().lower()
+            if ans in ("y", "yes", "是", "1"):
+                sharp_ok = True
+            elif ans in ("n", "no", "否", "0"):
+                sharp_ok = False
+    if pending_sharp and sharp_ok is True:
+        confirmed_scene, note = apply_sharp_confirmation(
+            result["scene"], pending_sharp["object_id"], True
+        )
+        result = analyze(confirmed_scene, command, task_spec, use_rules=use_rules, source=source)
+        notes.append(note)
+
+    if notes:
+        result["human_clarifications"] = notes
+    if source == "vlm_inference" and os.environ.get("VLM_MODEL"):
+        result["model"] = os.environ.get("VLM_MODEL")
+    return result
+
+
+def perceive_and_analyze(
+    model: mujoco.MjModel,
+    data: mujoco.MjData,
+    placed_objects: list[dict],
+    command: str,
+    *,
+    use_vlm: bool = False,
+    confirm_liquid: str | None = None,
+    confirm_sharp: str | None = None,
+    interactive: bool = False,
+    use_rules: bool = True,
+) -> dict:
+    """拍取虚拟相机 RGB-D 图像 → 调用 desk-safety 规则分析 → 运动前二次确认 → 对齐 3D 坐标。"""
+    rgb_png, rgb_np, depth, cam_params = capture_rgbd(model, data, cam_name="desk_cam")
+
+    task_spec = None
+    if use_vlm:
+        data_url = "data:image/png;base64," + base64.b64encode(rgb_png).decode("ascii")
+        scene, task_spec = recognize(data_url, command)
+        source = "vlm_inference"
+    else:
+        scene = _offline_scene_from_layout(model, data, placed_objects, cam_params)
+        source = "sim_ground_truth"
+
+    result = analyze(scene, command, task_spec, use_rules=use_rules, source=source)
+    result = resolve_pre_motion_confirmations(
+        result, command, task_spec=task_spec, use_rules=use_rules, source=source,
+        confirm_liquid=confirm_liquid, confirm_sharp=confirm_sharp, interactive=interactive,
+    )
 
     objects_3d = align_detected_objects_to_3d(result, depth, cam_params, model, data, placed_objects)
     return {

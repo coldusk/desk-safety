@@ -91,8 +91,14 @@ $env:VLM_API_URL  = 'http://127.0.0.1:11434/api/chat'
 $env:VLM_MODEL    = 'qwen2.5vl:7b'
 .\.venv_sim\Scripts\python.exe run_sim.py --layout data/sim_layouts/default_detour.json --command "把白色水杯放到电脑左边" --vlm --interactive --viewer --record
 
-# 3. 危险拦截对照（放电脑上方 -> blocked，机械臂零运动）
+# 3. 危险拦截对照（放电脑上方或堆叠在易碎手办上 -> blocked，机械臂零运动）
 .\.venv_sim\Scripts\python.exe run_sim.py --layout data/sim_layouts/default_detour.json --command "把白色水杯放到电脑上方" --record
+
+# 4. 锋利物品安全收纳（自动偏移抓取手柄端 + 夹爪偏航角自适应 + 绕行电脑与易碎品）
+.\.venv_sim\Scripts\python.exe run_sim.py --layout data/sim_layouts/sharp_tool_safety.json --command "把小刀放到盒子左边" --interactive --viewer --record
+
+# 5. 多步有序任务（先做原子级安全预检，任一步危险则整链零运动中止；全部安全则连续执行）
+.\.venv_sim\Scripts\python.exe run_sim.py --layout data/sim_layouts/default_detour.json --command "先把白色水杯放到电脑左边，再把纸盒放到电脑前面" --viewer --record
 ```
 
 ---
