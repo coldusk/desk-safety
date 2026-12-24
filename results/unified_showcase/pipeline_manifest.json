@@ -1,7 +1,7 @@
 {
   "project": "Desk-Safety 桌面具身智能安全闭环平台",
-  "generated_at": "2026-12-24 15:53:41",
-  "elapsed_ms": 8.39,
+  "generated_at": "2026-12-24 16:42:32",
+  "elapsed_ms": 7.78,
   "rules_version": "1.3",
   "rules_count": 17,
   "stage1_semantic_and_ledger": {
@@ -179,7 +179,7 @@
         "status_accuracy": 0.7333333333333333,
         "required_rule_instances": 16,
         "key_rule_miss_rate": 1.0,
-        "mean_elapsed_ms": 0.583
+        "mean_elapsed_ms": 0.487
       },
       {
         "rules_enabled": true,
@@ -188,7 +188,7 @@
         "status_accuracy": 1.0,
         "required_rule_instances": 16,
         "key_rule_miss_rate": 0.0,
-        "mean_elapsed_ms": 0.447
+        "mean_elapsed_ms": 0.287
       }
     ],
     "vlm_10": {
