@@ -320,7 +320,10 @@ def run_panda_simulation(
     xml_path = build_panda_scene_xml(layout)
     model = mujoco.MjModel.from_xml_path(str(xml_path))
     data = mujoco.MjData(model)
+    _init_qpos = data.qpos.copy()
     mujoco.mj_resetDataKeyframe(model, data, 0)
+    if data.qpos.shape[0] > 9:
+        data.qpos[9:] = _init_qpos[9:]
     mujoco.mj_forward(model, data)
 
     cam_rgb, cam_depth = render_rgbd(model, data, "vlm_overhead_cam", width=640, height=480)
@@ -528,7 +531,10 @@ def run_panda_simulation(
     )
     model = mujoco.MjModel.from_xml_path(str(xml_path))
     data = mujoco.MjData(model)
+    _init_qpos = data.qpos.copy()
     mujoco.mj_resetDataKeyframe(model, data, 0)
+    if data.qpos.shape[0] > 9:
+        data.qpos[9:] = _init_qpos[9:]
     mujoco.mj_forward(model, data)
 
     hand_id = mujoco.mj_name2id(model, mujoco.mjtObj.mjOBJ_BODY, "hand")

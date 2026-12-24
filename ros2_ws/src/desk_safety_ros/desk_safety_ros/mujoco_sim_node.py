@@ -151,7 +151,10 @@ class MuJoCoSimNode(Node):
                 self.model.geom_solimp[gid] = [0.97, 0.99, 0.001, 0.5, 2.0]
 
         self.data = mujoco.MjData(self.model)
+        _init_qpos = self.data.qpos.copy()
         mujoco.mj_resetDataKeyframe(self.model, self.data, 0)
+        if self.data.qpos.shape[0] > 9:
+            self.data.qpos[9:] = _init_qpos[9:]
         mujoco.mj_forward(self.model, self.data)
 
         # 初始化控制指令为 home
