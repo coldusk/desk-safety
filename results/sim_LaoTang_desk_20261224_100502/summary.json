@@ -1,0 +1,47 @@
+{
+  "layout": "LaoTang_desk",
+  "command": "把水杯放到盒子上",
+  "status": "ready_for_review",
+  "source": "sim_ground_truth",
+  "executed": true,
+  "blocked_reasons": [],
+  "clarifications": [],
+  "nofly_zones": 3,
+  "obstacle_zones": 6,
+  "max_tilt_limit_deg": 10.0,
+  "safe_path_metrics": {
+    "length_m": 0.8561,
+    "nofly_violation_points": 0,
+    "violates_nofly": false,
+    "min_electrical_clearance_m": 0.105
+  },
+  "naive_path_metrics": {
+    "length_m": 0.6872,
+    "nofly_violation_points": 52,
+    "violates_nofly": true,
+    "min_electrical_clearance_m": -0.0523
+  },
+  "execution": {
+    "steps": 265,
+    "max_ik_error_mm": 2.03,
+    "max_transport_tilt_deg": 2.76,
+    "max_all_phase_tilt_deg": 2.76,
+    "final_target_tilt_deg": 0.18,
+    "min_transport_elec_clearance_m": 0.1027,
+    "all_phase_visual_nofly_violations": 0,
+    "final_target_pos_3d": [
+      -0.3535,
+      -0.1432,
+      0.1272
+    ],
+    "goal_place_pos_3d": [
+      -0.361,
+      -0.139,
+      0.1294
+    ],
+    "placement_error_m": 0.0086
+  },
+  "run_dir": "D:\\专业工程训练\\desk-safety\\results\\sim_LaoTang_desk_20261224_100502",
+  "report_html": "D:\\专业工程训练\\desk-safety\\results\\sim_LaoTang_desk_20261224_100502\\report.html",
+  "gif": "D:\\专业工程训练\\desk-safety\\results\\sim_LaoTang_desk_20261224_100502\\demo.gif"
+}

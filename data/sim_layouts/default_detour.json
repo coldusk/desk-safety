@@ -1,0 +1,81 @@
+{
+  "name": "default_detour",
+  "description": "经典安全绕行场景：白色陶瓷水杯在右侧，银色笔记本电脑居中，红色纸盒在左后侧。将水杯放到电脑左边时，直线路径会穿越电脑上方，3D A* 规划器必须绕开电脑正上方的红色禁行柱。",
+  "default_command": "把白色陶瓷水杯放到电脑左边",
+  "objects": [
+    {
+      "id": "cup1",
+      "category": "cup",
+      "color": "white",
+      "material": "ceramic",
+      "contains_liquid": true,
+      "fill_level": "partial",
+      "fragile": true,
+      "electrical": false,
+      "sharp": false,
+      "pos": [
+        0.286,
+        0.044
+      ],
+      "evidence": "桌面右侧白色陶瓷水杯，杯内可见蓝色液面"
+    },
+    {
+      "id": "pc1",
+      "category": "laptop",
+      "color": "silver",
+      "material": "metal",
+      "contains_liquid": false,
+      "fill_level": "empty",
+      "fragile": false,
+      "electrical": true,
+      "sharp": false,
+      "pos": [
+        -0.017,
+        0.141
+      ],
+      "evidence": "桌面中央打开的银色笔记本电脑",
+      "rot": [
+        0,
+        0,
+        34.5
+      ]
+    },
+    {
+      "id": "box1",
+      "category": "box",
+      "color": "red",
+      "material": "paper",
+      "contains_liquid": false,
+      "fill_level": "empty",
+      "fragile": false,
+      "electrical": false,
+      "sharp": false,
+      "pos": [
+        -0.353,
+        -0.131
+      ],
+      "evidence": "桌面左后侧红色空纸盒"
+    },
+    {
+      "id": "keyboard1",
+      "category": "keyboard",
+      "color": "gray",
+      "material": "plastic",
+      "contains_liquid": false,
+      "fill_level": "empty",
+      "fragile": false,
+      "electrical": true,
+      "sharp": false,
+      "pos": [
+        -0.326,
+        0.148
+      ],
+      "evidence": "keyboard，由 3D 编辑器部署",
+      "rot": [
+        0,
+        0,
+        -41.2
+      ]
+    }
+  ]
+}

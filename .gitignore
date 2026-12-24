@@ -1,6 +1,7 @@
 __pycache__/
 *.py[cod]
 .venv/
+.venv_sim/
 venv/
 .env
 local-config.ps1
@@ -14,3 +15,10 @@ dist/
 # 个人本地批处理测试素材与工作台临时最新结果
 批处理图片/
 results/ui_latest.*
+
+# MuJoCo 3D 仿真本地运行产物（仅保留 1 份代表性演示成果，其余可通过 run_sim.py --record 一键复现）
+results/sim_*
+!results/sim_LaoTang_desk_20261224_100502/
+!results/sim_LaoTang_desk_20261224_100502/demo.gif
+!results/sim_LaoTang_desk_20261224_100502/summary.json
+!results/sim_LaoTang_desk_20261224_100502/report.html

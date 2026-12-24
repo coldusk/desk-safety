@@ -8,7 +8,7 @@
       "status_accuracy": 0.7333333333333333,
       "required_rule_instances": 16,
       "key_rule_miss_rate": 1.0,
-      "mean_elapsed_ms": 0.222
+      "mean_elapsed_ms": 0.238
     },
     {
       "rules_enabled": true,
@@ -17,7 +17,7 @@
       "status_accuracy": 1.0,
       "required_rule_instances": 16,
       "key_rule_miss_rate": 0.0,
-      "mean_elapsed_ms": 0.194
+      "mean_elapsed_ms": 0.171
     }
   ]
 }

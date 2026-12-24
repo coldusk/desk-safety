@@ -141,6 +141,20 @@ python evaluate_vlm.py --repeats 3
   - **集中逐项交互澄清**：批量推理结束后自动汇总所有液体状态未知的待澄清项，进入「逐个澄清」引导模式，右侧自动展示当前场景图，点击「💧 含液体 / 🫙 空容器 / ⏭ 跳过」后本地 **< 1 ms** 完成重算并自动跳转下一张待澄清图；
   - **按需批量导出到指定文件夹**：支持选择任意导出目录、自由勾选导出格式（`HTML 可视化`、`JSON`、`Markdown`、`汇总表 CSV（UTF-8-SIG）`、`汇总报告 MD`）与状态筛选，按序号前缀（`01_xxx.html`）一键批量写入，并支持「📂 打开目录」直接查看。
 
+### 改进 10：可扩展 MuJoCo 3D 机械臂物理仿真闭环（`sim/`、`run_sim.py`、`data/object_catalog.json`、`data/sim_layouts/`）
+- **问题根因**：原有系统仅停留在 2D 规则校验与文字建议步骤阶段，缺乏 3D 物理空间可视化、真实避障路径规划与机械臂关节角解算验证。
+- **实现原理**：
+  - **零 C 盘占用部署**：在 D 盘项目内创建独立虚拟环境 `.venv_sim`（`--no-cache-dir` 安装官方预编译包 `mujoco 4.2.0`、`numpy`、`pillow`），不影响原核心 CLI 零依赖特性；
+  - **用户自定义布局与可扩展物体目录**：新增声明式物体目录 `data/object_catalog.json`（动态加载进 `safety/core.py` 与 `sim/scene_builder.py`，未来加新物体只需追加 1 条 JSON）与程序化 3D 场景生成器 `sim/scene_builder.py`，用户通过 JSON 布局文件自由指定桌上物体组合与 `(x, y)` 坐标（内置 `default_detour`、`crowded_desk`、`power_strip_hazard` 3 套布局）；
+  - **虚拟 RGB-D 相机 + 深度反投影（`sim/camera.py`、`sim/perception_3d.py`）**：虚拟相机拍取桌面 RGB+Depth 图送入现有 `desk-safety`（支持 `--vlm` 调用 `qwen2.5vl:7b` 与 `--confirm-liquid` 人工澄清），再利用针孔相机内外参反投影补全 3D 世界坐标；
+  - **参数驱动的 3D 禁行区（`sim/safety_zones.py`）**：直接解析 `data/rules.json` 输出的 `parameters`（`forbidden_relation="above"`、`allow_contact=false`、`max_tilt_deg`、`max_speed_m_s`、`force_policy`），未来修改或新增规则时 3D 仿真自动生效；
+  - **3D A\* 避障路径规划 + 6 轴阻尼最小二乘雅可比 IK（`sim/planner_3d.py`、`sim/ik_controller.py`）**：在 3D 体素网格上规划绕开电子设备上方红色禁行柱的无碰撞路径（与无规则直线对比），再通过阻尼最小二乘逆运动学 $\Delta q = J^T (J J^T + \lambda^2 I)^{-1} e$ 将 6 阶段抓放动作实时解算为 6 轴关节角轨迹，输出实时 3D 窗口、动画 GIF、6 轴关节角/倾角/安全间距 SVG 曲线与 ROS2 风格 `JointTrajectory` JSON。
+- **3 套自定义布局实测验证结果**：
+  - `default_detour`（白杯+电脑+纸盒）：无规则直线侵入禁行区 **44 点**，3D A\* **0 点侵入**；最大 IK 误差 **2.48 mm**；搬运最大水杯倾角 **3.74°**（远低于 $10^\circ$ 上限）；
+  - `crowded_desk`（5 物体、2 电气禁行柱 + 4 障碍区）：无规则直线侵入 **44 点**，3D A\* **0 点侵入**；最大 IK 误差 **2.49 mm**；最大倾角 **4.06°**；
+  - `power_strip_hazard`（白杯+插线板+纸盒）：无规则直线侵入 **40 点**，3D A\* **0 点侵入**；最大 IK 误差 **2.20 mm**；最大倾角 **3.67°**；
+  - 危险指令「把白色水杯放到电脑上方」：`status=blocked`，机械臂零运动安全拦截。
+
 ---
 
 ## 4 改进前 vs 改进后效果对比（全部为本机实测数据）

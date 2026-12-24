@@ -170,6 +170,19 @@ class CoreTests(unittest.TestCase):
         self.assertNotIn("LIQUID_UPRIGHT", {c["rule_id"] for c in res_no["constraints"]})
         self.assertIn("空容器", note_no)
 
+    def test_short_direction_suffix_on_box_and_laptop(self):
+        data = scene()
+        data["objects"].append({
+            "id": "box1", "category": "box", "color": "red", "material": "paper",
+            "contains_liquid": False, "fill_level": "empty", "fragile": False, "electrical": False,
+        })
+        ok = analyze(data, "把水杯放在盒子上")
+        self.assertEqual(ok["status"], "ready_for_review")
+        self.assertEqual(ok["task"]["destination_id"], "box1")
+        self.assertEqual(ok["task"]["direction"], "above")
+        blk = analyze(data, "把水杯放在电脑上")
+        self.assertEqual(blk["status"], "blocked")
+
 
 if __name__ == "__main__":
     unittest.main()

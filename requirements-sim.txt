@@ -1,0 +1,4 @@
+# MuJoCo 3D 机械臂物理仿真环境依赖（建议安装于 D 盘 .venv_sim，不影响核心 CLI 零依赖）
+mujoco>=3.0.0
+numpy>=1.24.0
+pillow>=10.0.0
