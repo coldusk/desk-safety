@@ -5,7 +5,11 @@ if exist "dist\DeskSafety.exe" (
   start "" "dist\DeskSafety.exe"
   exit /b 0
 )
-python app.py
+echo [Desk-Safety] 正在启动图像安全助手 Web 工作台...
+py -3.11 app.py
+if errorlevel 1 (
+  python app.py
+)
 if errorlevel 1 (
   echo 启动失败，请确认已安装 Python 3.11 或直接运行 dist\DeskSafety.exe。
   pause

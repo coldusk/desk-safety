@@ -259,8 +259,13 @@ code {{ background:#e2e8f0; padding:1px 5px; border-radius:4px; font-size:12px; 
   </section>
 
   <section class="card">
-    <h2>七、Franka Panda 7-DOF + 双 RGB-D 点云 PCA 感知 + ROS 2 Jazzy / RViz2（真机级三节点架构）</h2>
-    <p style="margin:0 0 12px;font-size:13.5px;color:var(--muted);">已安全融合 <code>laotangzuoju</code> 分支成果：基于官方 MuJoCo Menagerie <b>Franka Emika Panda 7-DOF</b> 模型与<b>严格传感器隔离</b>设计，感知与规划节点绝不读取任何仿真真值坐标，全部复用本项目 17 条统一安全规则。</p>
+    <h2>七、Franka Panda 7-DOF + 双 RGB-D 点云 PCA 感知 + ROS 2 Jazzy / RViz2（队友 laotangzuoju 融合实测）</h2>
+    <p style="margin:0 0 12px;font-size:13.5px;color:var(--muted);">已安全融合 <code>laotangzuoju</code> 分支成果：基于官方 MuJoCo Menagerie <b>Franka Emika Panda 7-DOF</b> 模型与<b>严格传感器隔离</b>设计，122,372 点双视角融合点云无真值定位带盖水杯误差仅 <b>1.9 mm</b>，全部复用本项目 17 条统一安全规则。</p>
+    <div class="grid3" style="margin-bottom:14px;">
+      <div><img class="media" src="unified_showcase/panda_demo/demo.gif" alt="Franka Panda 7-DOF 仿真"><div class="cap">1. Franka Panda 7-DOF 绕避电脑禁飞柱实测动图（lidded_cup_clarify）</div></div>
+      <div><img class="media" src="unified_showcase/panda_demo/camera.png" alt="俯拍 RGB 相机"><div class="cap">2. 虚拟俯拍 RGB 相机画面（vlm_overhead_cam）</div></div>
+      <div><img class="media" src="unified_showcase/panda_demo/depth.png" alt="公制深度图"><div class="cap">3. 公制深度图与双视角点云融合（带盖水杯误差 1.9 mm）</div></div>
+    </div>
     <div class="grid3">
       <div class="box">
         <b>1. 双 RGB-D 点云融合与 PCA 感知</b><br>
@@ -275,11 +280,14 @@ code {{ background:#e2e8f0; padding:1px 5px; border-radius:4px; font-size:12px; 
         • <code>motion_planner_node.py</code>：仅载入 Panda 自身运动学，7-DOF DLS-IK + 安全贝塞尔绕行
       </div>
       <div class="box">
-        <b>3. 独立 Web 控制台与启动命令</b><br>
-        • Panda Web 操作台：<code>python panda_web.py</code>（<code>:8766</code>）<br>
-        • ROS 2 演示面板：<code>python3 ros2_panel.py</code>（<code>:8777</code>）<br>
-        • 一键启动 ROS 2 + RViz2：<br><code>ros2 launch desk_safety_ros desk_safety.launch.py</code>
+        <b>3. 一键启动入口与详细报告</b><br>
+        • Windows 双击：<code>5_启动Franka_Panda控制台.bat</code>（<code>:8766</code>）<br>
+        • ROS 2 面板：<code>python3 ros2_panel.py</code>（<code>:8777</code>）<br>
+        • ROS 2 一键启动：<code>ros2 launch desk_safety_ros desk_safety.launch.py</code>
       </div>
+    </div>
+    <div class="links">
+      <a class="btn" href="unified_showcase/panda_demo/report.html">🦾 打开 Franka Panda 7-DOF 完整实测报告 HTML</a>
     </div>
   </section>
 </div></body></html>"""

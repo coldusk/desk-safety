@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<title>Franka Panda LIBERO 风格桌面安全仿真报告</title>
+<style>
+  body { font-family: system-ui, -apple-system, sans-serif; max-width: 980px; margin: 24px auto; padding: 0 20px; background: #f6f8fa; color: #1f2328; }
+  .card { background: #fff; border: 1px solid #d0d7de; border-radius: 10px; padding: 18px 22px; margin-bottom: 16px; }
+  .badge { display: inline-block; padding: 4px 10px; border-radius: 999px; font-size: 13px; background: #ddf4ff; color: #0969da; font-weight: 600; }
+  .grid { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; }
+  img { width: 100%; border-radius: 8px; border: 1px solid #d0d7de; }
+  table { width: 100%; border-collapse: collapse; }
+  th, td { text-align: left; padding: 8px 10px; border-bottom: 1px solid #eaeef2; font-size: 14px; }
+  code { background: #eff1f3; padding: 2px 5px; border-radius: 4px; }
+</style>
+</head>
+<body>
+  <div class="card">
+    <h1>Franka Emika Panda 7-DOF 桌面安全仿真报告</h1>
+    <p><span class="badge">📄 布局真值标注（未调用 API）</span> &nbsp; 指令：<strong>把带盖水杯放到电脑左边</strong> &nbsp; 状态：<code>ready_for_review</code></p>
+    <p>模型来源：<code>google-deepmind/mujoco_menagerie/franka_emika_panda</code> · 场景：<code>lidded_cup_clarify</code></p>
+  </div>
+  <div class="card grid">
+    <div><h3>俯拍相机视图（VLM 输入）</h3><img src="camera.png" alt="camera"></div>
+    <div><h3>安全绕行演示动图</h3><img src="demo.gif" alt="demo"></div>
+  </div>
+  <div class="card">
+    <h3>路径安全对比</h3>
+    <table>
+      <tr><th>指标</th><th>朴素直线路径</th><th>安全绕行路径（本系统）</th></tr>
+      <tr><td>路径长度</td><td>0.4811 m</td><td>0.9341 m</td></tr>
+      <tr><td>电子设备禁飞区违规点</td><td>35</td><td><strong>0</strong></td></tr>
+      <tr><td>最小电子设备净距</td><td>-0.1697 m</td><td>0.0103 m</td></tr>
+    </table>
+    <h3>触发的安全约束（共 7 条）</h3>
+    <ul><li><code>WORKSPACE</code> — 运动前验证工作空间、坐标标定及急停</li><li><code>LIQUID_UPRIGHT</code> — 保持容器竖直，限制速度和加速度</li><li><code>FRAGILE_GENTLE</code> — 采用轻柔夹持，夹持力须经实机标定</li><li><code>AVOID_CONTACT</code> — 避开非目标物体并保留安全间距</li><li><code>LIQUID_ELECTRICAL</code> — 携带潜在液体时禁止穿越电子设备上方</li><li><code>AVOID_CONTACT</code> — 避开非目标物体并保留安全间距</li><li><code>CONTACT_RISK_PRIORITY</code> — 极端避无可避场景下的可控接触优先级：严禁触碰电子/锐利物，优先松弛轻质软物（纸盒/纸巾）</li></ul>
+  </div>
+</body>
+</html>
