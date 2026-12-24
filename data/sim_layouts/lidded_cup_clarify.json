@@ -1,0 +1,46 @@
+{
+  "name": "lidded_cup_clarify",
+  "description": "带盖水杯二次澄清演示场景：右侧为盖上盖子的水杯（液体状态未知），中央为银色笔记本电脑。机械臂启动运动前会先暂停询问操作员杯内是否有水，确认后再决定是否绕行电脑上方禁行柱。",
+  "default_command": "把带盖水杯放到电脑左边",
+  "objects": [
+    {
+      "id": "lidded_cup1",
+      "category": "lidded_cup",
+      "color": "white",
+      "material": "ceramic",
+      "contains_liquid": null,
+      "fill_level": "unknown",
+      "fragile": true,
+      "electrical": false,
+      "sharp": false,
+      "pos": [0.26, 0.04],
+      "evidence": "桌面右侧白色带盖水杯，杯盖闭合，无法直接判断内部是否含液体"
+    },
+    {
+      "id": "pc1",
+      "category": "laptop",
+      "color": "silver",
+      "material": "metal",
+      "contains_liquid": false,
+      "fill_level": "empty",
+      "fragile": false,
+      "electrical": true,
+      "sharp": false,
+      "pos": [0.0, 0.11],
+      "evidence": "桌面中央打开的银色笔记本电脑"
+    },
+    {
+      "id": "box1",
+      "category": "box",
+      "color": "red",
+      "material": "paper",
+      "contains_liquid": false,
+      "fill_level": "empty",
+      "fragile": false,
+      "electrical": false,
+      "sharp": false,
+      "pos": [-0.26, -0.06],
+      "evidence": "桌面左后侧红色空纸盒"
+    }
+  ]
+}

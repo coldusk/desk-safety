@@ -15,6 +15,7 @@ from pathlib import Path
 
 ROOT = Path(sys._MEIPASS) if getattr(sys, "frozen", False) else Path(__file__).resolve().parents[1]
 RULES_FILE = ROOT / "data" / "rules.json"
+CATALOG_FILE = ROOT / "data" / "object_catalog.json"
 
 
 class InputError(ValueError):
@@ -66,13 +67,56 @@ DIRECTIONS = {
     "behind": ["后面", "后方", "后边"],
     "near": ["旁边", "附近", "边上", "一侧"],
 }
+SHORT_DIRECTION_SUFFIX = {
+    "上": "above", "下": "below", "左": "left", "右": "right",
+    "前": "front", "后": "behind", "旁": "near",
+}
 
 FILL_LEVELS = ("empty", "partial", "full", "unknown")
 ACTIONS = ("pick", "place", "touch", "unknown")
 
+CONTAINER_CATEGORIES = {"cup", "bottle", "bowl"}
+ELECTRICAL_CATEGORIES = {"laptop", "phone", "power_strip", "keyboard", "monitor", "calculator"}
+CATEGORY_PARENTS: dict[str, str] = {"lidded_cup": "cup"}
+EXACT_CATEGORY_MODIFIERS = {"cup": ("敞口",)}
+
+
+def reload_object_catalog(catalog_path: Path | None = None) -> dict:
+    """从 data/object_catalog.json 动态合并可扩展物体类别、别名、父子层级与风险属性。"""
+    path = catalog_path or CATALOG_FILE
+    if not path.is_file():
+        return {}
+    try:
+        data = json.loads(path.read_text(encoding="utf-8-sig"))
+    except (OSError, json.JSONDecodeError):
+        return {}
+    cats = data.get("categories")
+    if not isinstance(cats, dict):
+        return {}
+    for cat, spec in cats.items():
+        if not isinstance(spec, dict):
+            continue
+        aliases = [a for a in (spec.get("aliases") or []) if isinstance(a, str) and a.strip()]
+        if aliases:
+            existing = ALIASES.setdefault(cat, [])
+            for a in aliases:
+                if a not in existing:
+                    existing.append(a)
+        parent = spec.get("parent_category")
+        if isinstance(parent, str) and parent.strip():
+            CATEGORY_PARENTS[cat] = parent.strip()
+        if spec.get("is_container"):
+            CONTAINER_CATEGORIES.add(cat)
+        if spec.get("electrical"):
+            ELECTRICAL_CATEGORIES.add(cat)
+    return cats
+
+
+reload_object_catalog()
+
 
 def _mentioned(text: str, dictionary: dict) -> list[str]:
-    """返回 text 中出现的所有词表键，按词表顺序；被更长词条完全包含的短子串不重复计数。"""
+    """返回 text 中出现的所有词表键，按词表顺序；被更长词条完全包含的短子串不重复计数（如带盖水杯/螺丝刀）。"""
     lowered = text.lower()
     spans: list[tuple[int, int, str]] = []
     for key, names in dictionary.items():
@@ -161,9 +205,14 @@ def parse_task(command) -> dict:
     place = PLACE_VERBS.search(command)
     if place:
         before, after = command[:place.start()], command[place.end():]
+        direction = next(iter(_mentioned(after, DIRECTIONS)), None)
+        if direction is None:
+            trimmed = after.rstrip("。！？!? ")
+            if trimmed and trimmed[-1] in SHORT_DIRECTION_SUFFIX:
+                direction = SHORT_DIRECTION_SUFFIX[trimmed[-1]]
         return {"action": "place", "target_query": before or after,
                 "destination_query": after if before else "",
-                "direction": next(iter(_mentioned(after, DIRECTIONS)), None)}
+                "direction": direction}
     if PICK_VERBS.search(command):
         return {"action": "pick", "target_query": command, "destination_query": "", "direction": None}
     if TOUCH_VERBS.search(command):
@@ -197,7 +246,17 @@ def match_object(query: str, objects: list) -> tuple:
         return None, [], "颜色描述冲突，请只保留一个颜色。"
     if len(materials) > 1:
         return None, [], "材质描述冲突，请只保留一个材质。"
-    candidates = [obj for obj in objects if obj["category"] == categories[0]
+    target_cat = categories[0]
+    strict_exact = any(mod in query for mod in EXACT_CATEGORY_MODIFIERS.get(target_cat, ()))
+
+    def _cat_matches(obj_cat: str) -> bool:
+        if obj_cat == target_cat:
+            return True
+        if strict_exact:
+            return False
+        return CATEGORY_PARENTS.get(obj_cat) == target_cat
+
+    candidates = [obj for obj in objects if _cat_matches(obj["category"])
                   and (not colors or obj["color"] == colors[0])
                   and (not materials or obj["material"] == materials[0])]
     if len(candidates) == 1:
@@ -259,7 +318,7 @@ def analyze(scene, command, task_spec=None, use_rules: bool = True,
     if target and use_rules:
         add("WORKSPACE", evidence="机器人运行必须另行配置工作空间和实机急停。")
         liquid = target["contains_liquid"] is True
-        uncertain_liquid = target["category"] in ("cup", "bottle", "bowl") and target["contains_liquid"] is None
+        uncertain_liquid = target["category"] in CONTAINER_CATEGORIES and target["contains_liquid"] is None
         fragile = target["fragile"] is True or target["material"] in ("glass", "ceramic")
         if liquid or uncertain_liquid:
             add("LIQUID_UPRIGHT", evidence="含液体状态已标注" if liquid else "容器内液体状态未知，先按潜在含液体约束。")
@@ -277,8 +336,7 @@ def analyze(scene, command, task_spec=None, use_rules: bool = True,
             if obstacle["id"] == target["id"]:
                 continue
             add("AVOID_CONTACT", obstacle, "场景中非目标物体按不可主动碰触处理。")
-            electrical = obstacle["electrical"] is True or obstacle["category"] in (
-                "laptop", "phone", "power_strip", "keyboard", "monitor", "calculator")
+            electrical = obstacle["electrical"] is True or obstacle["category"] in ELECTRICAL_CATEGORIES
             if electrical and (liquid or uncertain_liquid):
                 add("LIQUID_ELECTRICAL", obstacle, "潜在液体与电子设备的组合风险。")
                 if destination and destination["id"] == obstacle["id"] and spec["direction"] == "above":
@@ -291,13 +349,12 @@ def analyze(scene, command, task_spec=None, use_rules: bool = True,
                 add("CONTACT_RISK_PRIORITY", obstacle, "若极端路径避无可避，该轻质非危险物体可作为最低代价软约束接触候选。")
         if destination and spec["action"] == "place" and spec["direction"] == "above":
             dest_fragile = destination["fragile"] is True or destination["category"] in ("cup", "bowl")
-            dest_elec = destination["electrical"] is True or destination["category"] in (
-                "laptop", "phone", "power_strip", "keyboard", "monitor", "calculator")
+            dest_elec = destination["electrical"] is True or destination["category"] in ELECTRICAL_CATEGORIES
             if dest_fragile and not (dest_elec and (liquid or uncertain_liquid)):
                 add("FRAGILE_STACK_PROHIBIT", destination, "禁止将物体直接堆叠到易碎品或开放容器正上方。")
                 reasons.append("禁止将物体直接放置到易碎品或容器正上方。")
         if spec["action"] == "touch" and (
-                target["electrical"] is True or target["category"] in ("power_strip", "keyboard", "monitor", "calculator")):
+                target["electrical"] is True or target["category"] in (ELECTRICAL_CATEGORIES - {"laptop", "phone"})):
             add("ELECTRICAL_TOUCH", evidence="触碰对象为电子/电气设备。")
             reasons.append("本项目未定义电气设备接触操作，需另行制定操作规程。")
     if reasons:
@@ -368,7 +425,7 @@ def get_pending_liquid_target(result: dict) -> dict | None:
         return None
     for obj in (result.get("scene") or {}).get("objects", []):
         if obj.get("id") == target_id:
-            if obj.get("category") in ("cup", "bottle", "bowl") and obj.get("contains_liquid") is None:
+            if obj.get("category") in CONTAINER_CATEGORIES and obj.get("contains_liquid") is None:
                 return {
                     "object_id": obj["id"],
                     "category": obj["category"],

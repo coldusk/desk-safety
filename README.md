@@ -8,7 +8,8 @@
 
 | 文档 | 解决什么问题 |
 |---|---|
-| [docs/improvement_report.md](docs/improvement_report.md) | **改进与交付报告**：完整交付说明、六大改进原理与 `qwen2.5vl:7b` 改进前后实测对比 |
+| [docs/improvement_report.md](docs/improvement_report.md) | **改进与交付报告**：完整交付说明、十大改进原理与 `qwen2.5vl:7b` 改进前后实测对比 |
+| [docs/sim_tutorial.md](docs/sim_tutorial.md) | **3D 仿真全流程教程**：从新增物体、自定义桌面布局到运行 MuJoCo 仿真与获取 GIF/MP4/报告 |
 | [docs/handover.md](docs/handover.md) | **承接说明**：接手后第一天做什么、每件事改哪个文件 |
 | [docs/project_overview.md](docs/project_overview.md) | **项目综述**：项目是什么、做到什么程度、怎么跑 |
 | [docs/file_index.md](docs/file_index.md) | **文件索引**：每个文件/目录干什么、该改哪里 |
@@ -38,6 +39,13 @@
    - 先前往 `https://ollama.com` 安装 Ollama（若 C 盘空间紧张，可先在系统环境变量设置 `OLLAMA_MODELS=D:\OllamaModels`）；
    - 打开终端执行 `ollama pull qwen2.5vl:7b` 拉取视觉模型并启动 Ollama；
    - 双击 `dist\DeskSafety.exe` 即可直接使用（软件界面右上角也内置了「📖 Ollama 安装配置教程」与「离线预置场景」模式，未装 Ollama 也可先体验全套规则与可视化）。
+
+### 方式三：MuJoCo 3D 机械臂物理仿真闭环与 3D 布局编辑器（可选）
+
+安装仿真依赖（推荐建在 D 盘独立环境 `.venv_sim`）：`pip install -r requirements-sim.txt`：
+- **可视化 3D 桌面布局与新增物品**：双击 **`启动布局编辑器.bat`**（左侧物品库含敞口有水杯/敞口空杯/带盖水杯，右侧物品树点选物体拖动红 X/绿 Y/蓝 Z 三轴移动，支持新增参数化或 `.stl`/`.obj` 自定义物品并自动保存 JSON）；
+- **一键运行自定义布局仿真**：双击 **`运行自定义布局仿真.bat`**（编号选布局、输入中文指令，带盖水杯自动在运动前触发二次澄清，3D 窗口支持按 `R` 重演、`Space` 暂停，并自动输出 GIF 与 HTML 报告）；
+- 完整图文教程见 [docs/sim_tutorial.md](docs/sim_tutorial.md)。
 
 ### 方式二：命令行运行
 

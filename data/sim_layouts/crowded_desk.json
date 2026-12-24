@@ -1,0 +1,72 @@
+{
+  "name": "crowded_desk",
+  "description": "多障碍物密集桌面场景：同时包含水杯、笔记本电脑、黑色手机、绿色盆栽与红色纸盒，测试复杂障碍物下的 3D 避障规划鲁棒性。",
+  "default_command": "把白色水杯放到电脑左边",
+  "objects": [
+    {
+      "id": "cup1",
+      "category": "cup",
+      "color": "white",
+      "material": "ceramic",
+      "contains_liquid": true,
+      "fill_level": "partial",
+      "fragile": true,
+      "electrical": false,
+      "sharp": false,
+      "pos": [0.26, 0.04],
+      "evidence": "桌面右侧白色陶瓷水杯，含液体"
+    },
+    {
+      "id": "pc1",
+      "category": "laptop",
+      "color": "silver",
+      "material": "metal",
+      "contains_liquid": false,
+      "fill_level": "empty",
+      "fragile": false,
+      "electrical": true,
+      "sharp": false,
+      "pos": [0.02, 0.10],
+      "evidence": "桌面中前部银色笔记本电脑"
+    },
+    {
+      "id": "phone1",
+      "category": "phone",
+      "color": "black",
+      "material": "glass",
+      "contains_liquid": false,
+      "fill_level": "empty",
+      "fragile": true,
+      "electrical": true,
+      "sharp": false,
+      "pos": [0.28, -0.14],
+      "evidence": "桌面右后侧黑色手机"
+    },
+    {
+      "id": "plant1",
+      "category": "plant",
+      "color": "green",
+      "material": "ceramic",
+      "contains_liquid": false,
+      "fill_level": "empty",
+      "fragile": true,
+      "electrical": false,
+      "sharp": false,
+      "pos": [-0.26, 0.16],
+      "evidence": "桌面左前角绿色盆栽"
+    },
+    {
+      "id": "box1",
+      "category": "box",
+      "color": "red",
+      "material": "paper",
+      "contains_liquid": false,
+      "fill_level": "empty",
+      "fragile": false,
+      "electrical": false,
+      "sharp": false,
+      "pos": [-0.24, -0.10],
+      "evidence": "桌面左后侧红色纸盒"
+    }
+  ]
+}

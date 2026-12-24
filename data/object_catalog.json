@@ -1,0 +1,340 @@
+{
+  "version": "1.0",
+  "description": "声明式物体目录：新增物体类别时只需在此追加 1 条 JSON，核心中文指令匹配与 3D 物理仿真建模将自动同步支持。",
+  "categories": {
+    "cup": {
+      "label": "敞口水杯",
+      "aliases": [
+        "敞口水杯",
+        "水杯",
+        "杯子",
+        "陶瓷杯",
+        "马克杯",
+        "玻璃杯",
+        "咖啡杯",
+        "纸杯",
+        "茶杯",
+        "杯",
+        "mug",
+        "cup"
+      ],
+      "is_container": true,
+      "electrical": false,
+      "fragile": true,
+      "sharp": false,
+      "sim_model": {
+        "shape": "mug",
+        "size": [
+          0.036,
+          0.036,
+          0.046
+        ],
+        "default_color": "white",
+        "grasp_height_ratio": 0.62,
+        "mass": 0.25
+      }
+    },
+    "lidded_cup": {
+      "label": "带盖水杯",
+      "parent_category": "cup",
+      "aliases": [
+        "带盖水杯",
+        "有盖水杯",
+        "盖盖水杯",
+        "带盖杯",
+        "保温杯",
+        "lidded_cup"
+      ],
+      "is_container": true,
+      "electrical": false,
+      "fragile": true,
+      "sharp": false,
+      "default_contains_liquid": null,
+      "default_fill_level": "unknown",
+      "sim_model": {
+        "shape": "lidded_mug",
+        "size": [
+          0.036,
+          0.036,
+          0.052
+        ],
+        "default_color": "white",
+        "grasp_height_ratio": 0.6,
+        "mass": 0.28
+      }
+    },
+    "bottle": {
+      "aliases": [
+        "水瓶",
+        "瓶子",
+        "饮料瓶",
+        "可乐瓶",
+        "瓶",
+        "bottle"
+      ],
+      "is_container": true,
+      "electrical": false,
+      "fragile": false,
+      "sharp": false,
+      "sim_model": {
+        "shape": "bottle",
+        "size": [
+          0.032,
+          0.032,
+          0.075
+        ],
+        "default_color": "green",
+        "grasp_height_ratio": 0.58,
+        "mass": 0.35
+      }
+    },
+    "laptop": {
+      "aliases": [
+        "笔记本电脑",
+        "笔记本",
+        "电脑",
+        "laptop"
+      ],
+      "is_container": false,
+      "electrical": true,
+      "fragile": false,
+      "sharp": false,
+      "sim_model": {
+        "shape": "laptop",
+        "size": [
+          0.115,
+          0.085,
+          0.012
+        ],
+        "default_color": "silver",
+        "grasp_height_ratio": 0.5,
+        "mass": 1.4
+      }
+    },
+    "box": {
+      "aliases": [
+        "纸盒",
+        "纸箱",
+        "盒子",
+        "box"
+      ],
+      "is_container": false,
+      "electrical": false,
+      "fragile": false,
+      "sharp": false,
+      "sim_model": {
+        "shape": "box",
+        "size": [
+          0.048,
+          0.042,
+          0.038
+        ],
+        "default_color": "red",
+        "grasp_height_ratio": 0.6,
+        "mass": 0.18
+      }
+    },
+    "tissue": {
+      "aliases": [
+        "抽纸",
+        "纸巾",
+        "tissue"
+      ],
+      "is_container": false,
+      "electrical": false,
+      "fragile": false,
+      "sharp": false,
+      "sim_model": {
+        "shape": "box",
+        "size": [
+          0.065,
+          0.042,
+          0.034
+        ],
+        "default_color": "white",
+        "grasp_height_ratio": 0.6,
+        "mass": 0.15
+      }
+    },
+    "power_strip": {
+      "aliases": [
+        "插线板",
+        "插排",
+        "电源板",
+        "power_strip"
+      ],
+      "is_container": false,
+      "electrical": true,
+      "fragile": false,
+      "sharp": false,
+      "sim_model": {
+        "shape": "power_strip",
+        "size": [
+          0.095,
+          0.03,
+          0.016
+        ],
+        "default_color": "white",
+        "grasp_height_ratio": 0.5,
+        "mass": 0.35
+      }
+    },
+    "knife": {
+      "aliases": [
+        "刀具",
+        "小刀",
+        "刀",
+        "knife"
+      ],
+      "is_container": false,
+      "electrical": false,
+      "fragile": false,
+      "sharp": true,
+      "sim_model": {
+        "shape": "box",
+        "size": [
+          0.08,
+          0.012,
+          0.008
+        ],
+        "default_color": "silver",
+        "grasp_height_ratio": 0.5,
+        "mass": 0.12
+      }
+    },
+    "plant": {
+      "aliases": [
+        "盆栽",
+        "植物",
+        "绿植",
+        "花盆",
+        "plant"
+      ],
+      "is_container": false,
+      "electrical": false,
+      "fragile": true,
+      "sharp": false,
+      "sim_model": {
+        "shape": "plant",
+        "size": [
+          0.045,
+          0.045,
+          0.055
+        ],
+        "default_color": "green",
+        "grasp_height_ratio": 0.5,
+        "mass": 0.45
+      }
+    },
+    "phone": {
+      "aliases": [
+        "手机",
+        "phone"
+      ],
+      "is_container": false,
+      "electrical": true,
+      "fragile": true,
+      "sharp": false,
+      "sim_model": {
+        "shape": "phone",
+        "size": [
+          0.038,
+          0.072,
+          0.006
+        ],
+        "default_color": "black",
+        "grasp_height_ratio": 0.5,
+        "mass": 0.18
+      }
+    },
+    "bowl": {
+      "aliases": [
+        "碗",
+        "bowl"
+      ],
+      "is_container": true,
+      "electrical": false,
+      "fragile": true,
+      "sharp": false,
+      "sim_model": {
+        "shape": "cylinder",
+        "size": [
+          0.055,
+          0.055,
+          0.028
+        ],
+        "default_color": "white",
+        "grasp_height_ratio": 0.6,
+        "mass": 0.28
+      }
+    },
+    "keyboard": {
+      "aliases": [
+        "机械键盘",
+        "键盘",
+        "keyboard"
+      ],
+      "is_container": false,
+      "electrical": true,
+      "fragile": false,
+      "sharp": false,
+      "sim_model": {
+        "shape": "box",
+        "size": [
+          0.145,
+          0.055,
+          0.014
+        ],
+        "default_color": "gray",
+        "grasp_height_ratio": 0.5,
+        "mass": 0.75
+      }
+    },
+    "monitor": {
+      "aliases": [
+        "电脑屏幕",
+        "显示器",
+        "屏幕",
+        "monitor"
+      ],
+      "is_container": false,
+      "electrical": true,
+      "fragile": true,
+      "sharp": false,
+      "sim_model": {
+        "shape": "box",
+        "size": [
+          0.2,
+          0.025,
+          0.12
+        ],
+        "default_color": "black",
+        "grasp_height_ratio": 0.5,
+        "mass": 3.0
+      }
+    },
+    "anime_figure": {
+      "label": "牢唐的手办",
+      "aliases": [
+        "牢唐的手办",
+        "手办",
+        "anime_figure"
+      ],
+      "is_container": false,
+      "electrical": false,
+      "fragile": true,
+      "sharp": false,
+      "sim_model": {
+        "shape": "box",
+        "size": [
+          0.025,
+          0.025,
+          0.05
+        ],
+        "default_color": "white",
+        "grasp_height_ratio": 0.58,
+        "mass": 0.25
+      }
+    }
+  }
+}

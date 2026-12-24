@@ -1,0 +1,129 @@
+{
+  "name": "LaoTang_desk",
+  "description": "通过 3D 布局编辑器创建",
+  "default_command": "把带盖水杯放到电脑左边",
+  "objects": [
+    {
+      "id": "anime_figure1",
+      "category": "anime_figure",
+      "color": "white",
+      "material": "unknown",
+      "contains_liquid": false,
+      "fill_level": "empty",
+      "fragile": true,
+      "electrical": false,
+      "sharp": false,
+      "pos": [
+        0.267,
+        0.175
+      ],
+      "evidence": "牢唐的手办，由 3D 编辑器部署"
+    },
+    {
+      "id": "laptop1",
+      "category": "laptop",
+      "color": "silver",
+      "material": "plastic",
+      "contains_liquid": false,
+      "fill_level": "empty",
+      "fragile": false,
+      "electrical": true,
+      "sharp": false,
+      "pos": [
+        0,
+        0.166
+      ],
+      "evidence": "laptop，由 3D 编辑器部署"
+    },
+    {
+      "id": "power_strip1",
+      "category": "power_strip",
+      "color": "white",
+      "material": "plastic",
+      "contains_liquid": false,
+      "fill_level": "empty",
+      "fragile": false,
+      "electrical": true,
+      "sharp": false,
+      "pos": [
+        -0.226,
+        0.139
+      ],
+      "evidence": "power_strip，由 3D 编辑器部署",
+      "rot": [
+        0,
+        0,
+        -90.7
+      ]
+    },
+    {
+      "id": "keyboard1",
+      "category": "keyboard",
+      "color": "gray",
+      "material": "plastic",
+      "contains_liquid": false,
+      "fill_level": "empty",
+      "fragile": false,
+      "electrical": true,
+      "sharp": false,
+      "pos": [
+        0,
+        -0.025
+      ],
+      "evidence": "keyboard，由 3D 编辑器部署"
+    },
+    {
+      "id": "tissue1",
+      "category": "tissue",
+      "color": "white",
+      "material": "unknown",
+      "contains_liquid": false,
+      "fill_level": "empty",
+      "fragile": false,
+      "electrical": false,
+      "sharp": false,
+      "pos": [
+        -0.363,
+        0.162
+      ],
+      "evidence": "tissue，由 3D 编辑器部署",
+      "rot": [
+        0,
+        0,
+        -91.2
+      ]
+    },
+    {
+      "id": "lidded_cup1",
+      "category": "lidded_cup",
+      "color": "white",
+      "material": "ceramic",
+      "contains_liquid": null,
+      "fill_level": "unknown",
+      "fragile": true,
+      "electrical": false,
+      "sharp": false,
+      "pos": [
+        0.305,
+        0.026
+      ],
+      "evidence": "🫖 带盖水杯，由 3D 编辑器部署"
+    },
+    {
+      "id": "box1",
+      "category": "box",
+      "color": "red",
+      "material": "unknown",
+      "contains_liquid": false,
+      "fill_level": "empty",
+      "fragile": false,
+      "electrical": false,
+      "sharp": false,
+      "pos": [
+        -0.361,
+        -0.139
+      ],
+      "evidence": "box，由 3D 编辑器部署"
+    }
+  ]
+}
