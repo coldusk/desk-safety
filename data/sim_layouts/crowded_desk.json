@@ -13,7 +13,10 @@
       "fragile": true,
       "electrical": false,
       "sharp": false,
-      "pos": [0.26, 0.04],
+      "pos": [
+        0.26,
+        0.04
+      ],
       "evidence": "桌面右侧白色陶瓷水杯，含液体"
     },
     {
@@ -26,7 +29,10 @@
       "fragile": false,
       "electrical": true,
       "sharp": false,
-      "pos": [0.02, 0.10],
+      "pos": [
+        0.02,
+        0.1
+      ],
       "evidence": "桌面中前部银色笔记本电脑"
     },
     {
@@ -39,7 +45,10 @@
       "fragile": true,
       "electrical": true,
       "sharp": false,
-      "pos": [0.28, -0.14],
+      "pos": [
+        0.28,
+        -0.14
+      ],
       "evidence": "桌面右后侧黑色手机"
     },
     {
@@ -52,7 +61,10 @@
       "fragile": true,
       "electrical": false,
       "sharp": false,
-      "pos": [-0.26, 0.16],
+      "pos": [
+        -0.26,
+        0.16
+      ],
       "evidence": "桌面左前角绿色盆栽"
     },
     {
@@ -65,7 +77,10 @@
       "fragile": false,
       "electrical": false,
       "sharp": false,
-      "pos": [-0.24, -0.10],
+      "pos": [
+        -0.24,
+        -0.1
+      ],
       "evidence": "桌面左后侧红色纸盒"
     }
   ]

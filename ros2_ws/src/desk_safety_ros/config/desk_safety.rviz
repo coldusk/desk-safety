@@ -1,0 +1,112 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+    Property Tree Widget:
+      Expanded:
+        - /Global Options1
+        - /RobotModel1
+        - /RealSimScene1
+        - /SafetyMarkers1
+        - /SafePath1
+    Tree Height: 520
+  - Class: rviz_common/Views
+    Name: Views
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Enabled: true
+      Name: Grid
+      Plane Cell Count: 12
+      Cell Size: 0.2
+      Color: 95; 105; 120
+      Reference Frame: world
+    - Class: rviz_default_plugins/RobotModel
+      Enabled: true
+      Name: RobotModel
+      Description Source: Topic
+      Description Topic:
+        Value: /robot_description
+    - Class: rviz_default_plugins/MarkerArray
+      Enabled: true
+      Name: RealSimScene
+      Topic:
+        Value: /desk_safety/sim_scene_markers
+        Reliability Policy: Reliable
+    - Class: rviz_default_plugins/TF
+      Enabled: true
+      Name: TF
+      Show Arrows: false
+      Show Axes: true
+      Show Names: false
+      Marker Scale: 0.12
+    - Class: rviz_default_plugins/MarkerArray
+      Enabled: true
+      Name: SafetyMarkers
+      Topic:
+        Value: /desk_safety/markers
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+    - Class: rviz_default_plugins/Path
+      Enabled: true
+      Name: SafePath
+      Topic:
+        Value: /desk_safety/safe_path
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+      Color: 34; 197; 94
+      Line Style: Billboards
+      Line Width: 0.012
+    - Class: rviz_default_plugins/Path
+      Enabled: true
+      Name: NaivePath
+      Topic:
+        Value: /desk_safety/naive_path
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+      Color: 239; 68; 68
+      Line Style: Billboards
+      Line Width: 0.007
+    - Class: rviz_default_plugins/PointCloud2
+      Enabled: false
+      Name: FusedPointCloud
+      Topic:
+        Value: /camera/fused_points
+        Reliability Policy: Reliable
+      Color Transformer: RGB8
+      Size (m): 0.0055
+      Style: Flat Squares
+    - Class: rviz_default_plugins/Image
+      Enabled: true
+      Name: TopCameraRGB
+      Topic:
+        Value: /camera/top/image_raw
+    - Class: rviz_default_plugins/Image
+      Enabled: true
+      Name: PointCloudView
+      Topic:
+        Value: /camera/pointcloud_preview
+  Global Options:
+    Background Color: 24; 30; 42
+    Fixed Frame: world
+    Frame Rate: 30
+  Name: root
+  Tools:
+    - Class: rviz_default_plugins/Interact
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/Select
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 1.50
+      Focal Point:
+        X: 0.45
+        Y: 0.0
+        Z: 0.10
+      Pitch: 0.56
+      Yaw: -2.35
+Window Geometry:
+  Height: 840
+  Width: 1120
+  X: 550
+  Y: 40

@@ -165,6 +165,21 @@ def normalize_vlm_output(result: dict, image_size: tuple[int, int] | None = None
     只做格式/尺度/类型修复（如像素 bbox 归一化、字符串布尔转换），绝不伪造物体或干涉安全规则。
     """
     scene_raw = result.get("scene")
+    # 兼容部分云端 VLM（如 qwen3-vl-plus）直接返回顶层 objects 数组或 scene 数组
+    if scene_raw is None and isinstance(result.get("objects"), list):
+        scene_raw = {"objects": result["objects"]}
+    elif isinstance(scene_raw, list):
+        scene_raw = {"objects": scene_raw}
+    elif isinstance(scene_raw, dict) and not isinstance(scene_raw.get("objects"), list):
+        for alt_key in ("items", "elements", "detections"):
+            if isinstance(scene_raw.get(alt_key), list):
+                scene_raw = {"objects": scene_raw[alt_key]}
+                break
+    elif scene_raw is None:
+        for alt_key in ("items", "elements", "detections"):
+            if isinstance(result.get(alt_key), list):
+                scene_raw = {"objects": result[alt_key]}
+                break
     if isinstance(scene_raw, dict) and isinstance(scene_raw.get("objects"), list):
         fixed_objects = []
         seen_ids = set()
@@ -356,7 +371,12 @@ def recognize(data_url, command):
         try:
             result = decode_model_json(content)
             norm_scene, norm_task = normalize_vlm_output(result, image_size=image_size)
-            return validate_scene(norm_scene), validate_task(norm_task)
+            try:
+                validated_scene = validate_scene(norm_scene)
+            except InputError as exc:
+                preview = str(result)[:220].replace("\n", " ")
+                raise InputError(f"{exc}（模型实际返回预览：{preview}）") from exc
+            return validated_scene, validate_task(norm_task)
         except InputError as exc:
             last_exc = exc
             continue

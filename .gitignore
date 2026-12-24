@@ -22,3 +22,10 @@ data/sim_layouts/LaoTang_desk.json
 # MuJoCo 3D 仿真本地运行产物（本分支仅保留 1 份代表性多步演示成果）
 results/sim_*
 !results/sim_LaoTang_desk2_20261224_114105/
+
+# Panda / ROS 2 本地构建与临时运行产物
+ros2_ws/build/
+ros2_ws/install/
+ros2_ws/log/
+results/panda_libero_*/
+sim/assets/franka_emika_panda/_panda_runtime.xml

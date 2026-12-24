@@ -1,0 +1,70 @@
+Panels:
+  - Class: rviz_common/Displays
+    Name: Displays
+    Property Tree Widget:
+      Expanded:
+        - /Global Options1
+        - /FusedPointCloud1
+        - /SafetyMarkers1
+    Tree Height: 260
+Visualization Manager:
+  Class: ""
+  Displays:
+    - Class: rviz_default_plugins/Grid
+      Enabled: true
+      Name: Grid
+      Plane Cell Count: 10
+      Cell Size: 0.2
+      Color: 80; 90; 105
+      Reference Frame: world
+    - Class: rviz_default_plugins/PointCloud2
+      Enabled: true
+      Name: FusedPointCloud
+      Topic:
+        Value: /camera/fused_points
+        Reliability Policy: Reliable
+      Color Transformer: RGB8
+      Size (m): 0.0055
+      Style: Flat Squares
+    - Class: rviz_default_plugins/TF
+      Enabled: true
+      Name: TF
+      Show Arrows: false
+      Show Axes: true
+      Show Names: true
+      Marker Scale: 0.12
+    - Class: rviz_default_plugins/MarkerArray
+      Enabled: true
+      Name: SafetyMarkers
+      Topic:
+        Value: /desk_safety/markers
+        Durability Policy: Transient Local
+        Reliability Policy: Reliable
+    - Class: rviz_default_plugins/Image
+      Enabled: true
+      Name: TopCameraRGB
+      Topic:
+        Value: /camera/top/image_raw
+  Global Options:
+    Background Color: 14; 18; 28
+    Fixed Frame: world
+    Frame Rate: 20
+  Name: root
+  Tools:
+    - Class: rviz_default_plugins/MoveCamera
+    - Class: rviz_default_plugins/Interact
+  Views:
+    Current:
+      Class: rviz_default_plugins/Orbit
+      Distance: 1.25
+      Focal Point:
+        X: 0.50
+        Y: 0.0
+        Z: 0.08
+      Pitch: 0.72
+      Yaw: -2.35
+Window Geometry:
+  Height: 740
+  Width: 520
+  X: 20
+  Y: 50
