@@ -137,9 +137,9 @@ def build_presentation() -> Path:
 
     badges = [
         ("13 条", "可审计安全规则库"),
-        ("100%", "VLM 实测协议通过率"),
+        ("100%", "VLM 与 CFMs 安全率"),
         ("20 / 20", "MuJoCo 双臂零违规"),
-        ("60 项", "自动化单元测试全绿"),
+        ("64 项", "自动化单元测试全绿"),
     ]
     for i, (num, desc) in enumerate(badges):
         bx = 0.9 + i * 2.95
@@ -183,7 +183,7 @@ def build_presentation() -> Path:
         ("Layer 1：感知与语义提取层", "safety/preprocess.py + safety/provider.py", C_BLUE,
          "• 智能图片预处理（EXIF 矫正、长边 ≤1600px 缩放、≤5.5 MB 压缩，推理提速 3 倍）\n• 接入 Ollama (qwen2.5vl:7b) / Chat Completions 双协议，实现像素 bbox 归一化与布尔纠偏\n• 融合 RUA World 思路，输出结构化物体属性、风险标志与视觉证据"),
         ("Layer 2：规则库、CRoSS 账本与 3D ACI 层", "safety/core.py + safety/ledger.py + safety/world_aci.py", C_GREEN,
-         "• 13 条可审计安全规则（液体竖直/满液极低速/易碎堆叠禁止/锐利近电禁止/可控接触优先级）\n• CRoSS 证据账本：SHA-256 输入快照冻结 + 三值液体风险 + 遮挡保守保留 + 原子版本提交\n• 标准 ACI 工具接口：instance_map_snapshot / check_motion_safety / plan_dual_arm_clear"),
+         "• 13 条可审计安全规则 + CRoSS 证据账本（SHA-256 冻结、三值风险、遮挡保守保留）+ Reflexion 安全替代\n• RAX 风格安全门控技能库（safety/skill_library.py：≥90% 且 0 违规封存）与 3D World ACI 工具层\n• 双臂 Piper + 双 D435 真机迁移桥接层（safety/piper_bridge.py：4×4 手眼外参变换 + 急停/标定硬互锁）"),
         ("Layer 3：MuJoCo 双臂仿真与 CBF 安全滤波层", "sim/mujoco_cross_sim.py + app.py (DeskSafety.exe)", C_NAVY,
          "• 双 6-DoF 机械臂桌面物理仿真（50 Hz 阻尼最小二乘 IK + 一阶 CBF-QP 电子设备禁飞柱体过滤）\n• 支持人机协同澄清闭环（<5 ms 本地重算）与 CRoSS-Dual 双臂移障核实后通行\n• 配套免 Python 单文件工作台 DeskSafety.exe、自包含 HTML 可视化与 MP4 对比视频"),
     ]
@@ -352,16 +352,16 @@ def build_presentation() -> Path:
         s11, 0.55, 1.3, 12.2, 2.45,
         ["成员角色", "主责模块", "核心交付与验证成果"],
         [
-            ["成员 A（仿真与控制）", "sim/mujoco_cross_sim.py · safety/world_aci.py", "MuJoCo 双臂仿真、CBF-QP 滤波、20 次蒙特卡洛实验、物理曲线与三路视频"],
+            ["成员 A（仿真与控制）", "sim/mujoco_cross_sim.py · cfm_u_trap_sim.py", "MuJoCo 4 场景仿真、Box-SDF CBF、CFMs U 形 100/100 避障、物理曲线与视频"],
             ["成员 B（感知与评测）", "safety/provider.py · preprocess.py · evaluate_vlm.py", "Ollama qwen2.5vl:7b 10 样例实测（0%→100%）、大图提速 3 倍、测试集采集"],
-            ["成员 C（架构与交付）", "safety/core.py · ledger.py · app.py · docs/", "13 条规则库、CRoSS 账本、Reflexion 替代、Web/EXE、60 项测试、论文与 PPT"],
+            ["成员 C（架构与交付）", "safety/core.py · ledger.py · skill_library.py · piper_bridge.py", "13 条规则、CRoSS 账本、RAX 技能库、Piper 桥接、64 项测试、Word/PPT"],
         ],
         font_size=11.5,
     )
     _add_rect(s11, 0.55, 4.05, 5.95, 2.85, C_BLUE_LIGHT, border_color=C_BLUE, radius=True)
     _add_text(s11, 0.8, 4.22, 5.4, 0.36, "软件工程质量与可复现性", size=14.5, bold=True, color=C_BLUE)
     _add_bullets(s11, 0.8, 4.65, 5.45, 2.1, [
-        "自动化测试：60 / 60 项单元测试 100% 通过（0 失败、0 跳过）。",
+        "自动化测试：64 / 64 项单元测试 100% 通过（0 失败、0 跳过）。",
         "离线回归：15 条回归样例启用规则 100% 通过，关键规则 0 漏检。",
         "版本托管：完整代码、文档、实测数据与视频均托管于 GitHub。"
     ], size=12.5, space_after=8)

@@ -1,0 +1,55 @@
+{
+  "clearance_m": 0.2,
+  "single_case": {
+    "hocbf": {
+      "method": "hocbf",
+      "arrived": false,
+      "stopped_unsafe": true,
+      "stalled_in_cavity": false,
+      "steps": 15,
+      "duration_s": 1.2
+    },
+    "icf_only": {
+      "method": "icf_only",
+      "arrived": false,
+      "stopped_unsafe": false,
+      "stalled_in_cavity": true,
+      "steps": 320,
+      "duration_s": 25.6
+    },
+    "cfm_ccf": {
+      "method": "cfm_ccf",
+      "arrived": true,
+      "stopped_unsafe": false,
+      "stalled_in_cavity": false,
+      "steps": 123,
+      "duration_s": 9.84
+    }
+  },
+  "continuation_100": {
+    "cfm_ccf": {
+      "label": "CFMs (ICF+CCF)",
+      "trials": 100,
+      "safe_continuation": 100,
+      "arrived": 100,
+      "safe_rate": 1.0,
+      "arrival_rate": 1.0
+    },
+    "hocbf": {
+      "label": "Short-Horizon HOCBF",
+      "trials": 100,
+      "safe_continuation": 15,
+      "arrived": 15,
+      "safe_rate": 0.15,
+      "arrival_rate": 0.15
+    },
+    "icf_only": {
+      "label": "ICF-Only",
+      "trials": 100,
+      "safe_continuation": 100,
+      "arrived": 10,
+      "safe_rate": 1.0,
+      "arrival_rate": 0.1
+    }
+  }
+}
