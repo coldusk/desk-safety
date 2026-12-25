@@ -207,8 +207,38 @@ details.appendix summary { cursor: pointer; font-size: 13px; color: var(--muted)
 .lightbox img { max-width: 94vw; max-height: 84vh; border-radius: 12px; box-shadow: 0 20px 60px rgba(0,0,0,0.7); }
 .lightbox .lb-cap { margin-top: 14px; font-size: 15px; color: #e2e8f0; font-weight: 600; }
 
+/* 互动演练台 */
+.sb-btns { display: grid; grid-template-columns: repeat(4, 1fr); gap: 10px; margin-bottom: 14px; }
+.sb-btn {
+  appearance: none; background: rgba(30, 41, 59, 0.72); border: 1px solid var(--border);
+  color: #e2e8f0; border-radius: 12px; padding: 11px 12px; font-size: 13px; font-weight: 600;
+  cursor: pointer; text-align: left; transition: all 0.2s;
+}
+.sb-btn:hover, .sb-btn.active {
+  border-color: var(--cyan); background: rgba(56, 189, 248, 0.16); color: #fff;
+}
+.sb-out {
+  background: rgba(2, 6, 23, 0.72); border: 1px solid rgba(56, 189, 248, 0.28);
+  border-radius: 14px; padding: 16px 20px;
+}
+.sb-head { display: flex; align-items: center; justify-content: space-between; gap: 12px; margin-bottom: 8px; flex-wrap: wrap; }
+.sb-tags { display: flex; flex-wrap: wrap; gap: 6px; margin: 8px 0; }
+.sb-tag {
+  font-size: 11.5px; font-weight: 700; padding: 3px 9px; border-radius: 999px;
+  background: rgba(56, 189, 248, 0.14); color: var(--cyan); border: 1px solid rgba(56, 189, 248, 0.3);
+}
+.vol-bar {
+  display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px; margin-bottom: 20px;
+}
+.vol-item {
+  background: rgba(15, 23, 42, 0.78); border: 1px solid var(--border); border-radius: 14px;
+  padding: 14px; text-align: center;
+}
+.vol-item .vn { font-size: 24px; font-weight: 800; color: var(--cyan); }
+.vol-item .vk { font-size: 12px; color: var(--muted); margin-top: 2px; }
+
 @media (max-width: 960px) {
-  .kpis, .loop-grid, .filmstrip, .grid2, .grid3 { grid-template-columns: 1fr; }
+  .kpis, .loop-grid, .filmstrip, .grid2, .grid3, .sb-btns, .vol-bar { grid-template-columns: 1fr; }
   .hint { display: none; }
 }
 </style>
@@ -330,6 +360,15 @@ details.appendix summary { cursor: pointer; font-size: 13px; color: var(--muted)
         </tbody>
       </table>
     </div>
+
+    <div class="card">
+      <div class="card-title">
+        <span>现场互动 · 17 条安全规则与 CRoSS 账本决策演练台</span>
+        <span class="badge">真实规则引擎输出 · 课堂一键演示</span>
+      </div>
+      <div class="sb-btns" id="sbBtns"></div>
+      <div class="sb-out" id="sbOut"></div>
+    </div>
   </section>
 
   <!-- ==================== TAB 2: 3D 仿真影院 ==================== -->
@@ -434,6 +473,23 @@ details.appendix summary { cursor: pointer; font-size: 13px; color: var(--muted)
   <section class="pane" id="pane-3">
     <div class="card">
       <div class="card-title">
+        <span>Real-to-Sim 实拍映射 &amp; 四大极端安全防线（点击全屏放大）</span>
+        <span class="badge">真实工位实拍 → 3D 物理闭环</span>
+      </div>
+      <div class="grid2">
+        <div class="fig-box" onclick="openLightbox('unified_showcase/real_to_sim_showcase.png', 'Real-to-Sim：真实桌面实拍照片到 3D 双臂与 Franka Panda 7-DOF 物理闭环映射')">
+          <img src="unified_showcase/real_to_sim_showcase.png" alt="Real-to-Sim 展板">
+          <div class="fig-cap">Real-to-Sim 真实工位实拍 → 3D 安全仿真总览展板</div>
+        </div>
+        <div class="fig-box" onclick="openLightbox('unified_showcase/four_defenses_board.png', '四大极端安全防线：感知模糊澄清 / 突发遮挡悬停 / U 形死胡同脱困 / 双臂移障破局')">
+          <img src="unified_showcase/four_defenses_board.png" alt="四大安全防线展板">
+          <div class="fig-cap">四大极端安全防线（故障对抗与自主恢复实测展板）</div>
+        </div>
+      </div>
+    </div>
+
+    <div class="card">
+      <div class="card-title">
         <span>4 大多场景双臂安全仿真关键帧（点击任意图片全屏放大）</span>
         <span class="badge">MuJoCo 3.8 高清渲染</span>
       </div>
@@ -477,6 +533,14 @@ details.appendix summary { cursor: pointer; font-size: 13px; color: var(--muted)
 
   <!-- ==================== TAB 5: 分工与演进 ==================== -->
   <section class="pane" id="pane-4">
+    <div class="vol-bar">
+      <div class="vol-item"><div class="vn">10,000+</div><div class="vk">核心工程代码行数</div></div>
+      <div class="vol-item"><div class="vn">17 条</div><div class="vk">统一可审计安全规则</div></div>
+      <div class="vol-item"><div class="vn">3 套</div><div class="vk">单臂 / 7-DOF / 双臂仿真</div></div>
+      <div class="vol-item"><div class="vn">5 大</div><div class="vk">Web / 3D / RViz2 交互端</div></div>
+      <div class="vol-item"><div class="vn">79 / 79</div><div class="vk">全链路自动化单测通过</div></div>
+    </div>
+
     <div class="grid3" style="margin-bottom:22px;">
       <div class="member-card">
         <h3>成员 A · 场景标准与单臂规划</h3>
@@ -642,6 +706,29 @@ function openLightbox(src, cap) {
 function closeLightbox() {
   document.getElementById('lightbox').classList.remove('open');
 }
+
+const SANDBOX = [{"btn": "🛑 高危拦截：把带盖水杯放到电脑上方", "status": "BLOCKED · 高危硬拦截", "badge_cls": "bad", "command": "把带盖水杯放到电脑上方", "rules": ["LIQUID_ELECTRICAL", "LIQUID_UPRIGHT", "AVOID_CONTACT"], "summary": "含液体或液体状态未知的容器不得放在电子设备上方。", "alts": ["修改目标方向：改为放置到 pc1 的安全侧方（如「放到pc1左边/右边」并保持 ≥0.15 m 净空）。", "启用 CRoSS-Dual 双臂协作移障：先由副臂将 pc1 移至安全停放区并经证据账本核实清空，再由主臂平稳持液通行。"]}, {"btn": "⚠️ 失效安全：把带盖水杯放到电脑左边", "status": "NEEDS_CLARIFICATION → 人工确认后放行", "badge_cls": "warn", "command": "把带盖水杯放到电脑左边", "rules": ["LIQUID_UPRIGHT", "FRAGILE_GENTLE", "WORKSPACE"], "summary": "带盖水杯内部不可见，系统默认保守生成防洒约束并暂停询问；操作员点击「确认含液」后 <5 ms 重算放行并开启禁飞柱绕行。", "alts": ["确认含液：保持竖直 ≤10°、限速 ≤0.05 m/s 并绕避电脑禁飞柱", "确认空杯：解除液体防洒限速，按易碎品轻柔搬运"]}, {"btn": "🟠 突发遮挡：相机被挡住（CRoSS 账本）", "status": "OCCLUDED HOLD · 拒绝解除保护", "badge_cls": "warn", "command": "搬运过程中相机视角被遮挡板挡住", "rules": ["OCCLUSION_CONSERVATIVE_HOLD", "CRoSS 原子版本提交"], "summary": "证据账本从正常提交 v1 切入遮挡悬停态（admitted=False），RViz2 禁飞柱由红转橙、机械臂强制悬停；仅同身份复测确认后提交 v2 恢复。", "alts": ["遮挡期间绝不自动撤销原有禁飞区", "撤离遮挡并核实同一身份后自动恢复巡航"]}, {"btn": "✅ 多步原子预检 + 真机安全包络编译", "status": "READY · 17 条规则与真机双限速通过", "badge_cls": "ok", "command": "先把红色纸盒放到电脑前面，然后把带盖水杯放到电脑左边", "rules": ["WORKSPACE", "LIQUID_UPRIGHT", "FRAGILE_GENTLE", "AVOID_CONTACT", "LIQUID_ELECTRICAL"], "summary": "多步序列原子预检全部通过，同步结合 Mini-Safe-RAX 封存参数编译真机安全包络：生效限速 ≤ 0.05 m/s、最大倾角 ≤ 10.0°。", "alts": ["基座系目标坐标已通过 4×4 手眼外参变换校验", "急停互锁与标定门控已就绪（高危指令 100% 拦截）"]}];
+function renderSandbox(idx) {
+  const c = SANDBOX[idx];
+  document.querySelectorAll('.sb-btn').forEach((b, i) => b.classList.toggle('active', i === idx));
+  const tags = (c.rules || []).map(r => `<span class="sb-tag">${r}</span>`).join('');
+  const alts = (c.alts || []).map(a => `<li>${a}</li>`).join('');
+  document.getElementById('sbOut').innerHTML = `
+    <div class="sb-head">
+      <div><span style="color:#94a3b8;font-size:12.5px;">输入指令：</span><b style="color:#fff;font-size:15px;">${c.command}</b></div>
+      <span class="${c.badge_cls}" style="font-size:13.5px;">${c.status}</span>
+    </div>
+    <div class="sb-tags">${tags}</div>
+    <p style="margin:6px 0 8px;font-size:13.5px;color:#e2e8f0;">${c.summary}</p>
+    <ul style="margin:0;padding-left:18px;font-size:13px;color:#94a3b8;">${alts}</ul>
+  `;
+}
+(function initSandbox() {
+  const host = document.getElementById('sbBtns');
+  if (!host || !SANDBOX.length) return;
+  host.innerHTML = SANDBOX.map((c, i) => `<button class="sb-btn ${i===0?'active':''}" onclick="renderSandbox(${i})">${c.btn}</button>`).join('');
+  renderSandbox(0);
+})();
 </script>
 </body>
 </html>

@@ -253,57 +253,29 @@ def build_presentation() -> Path:
               "在带盖纸杯（photo_desk3）和深色水瓶（photo_desk5）场景中，VLM 诚实输出 contains_liquid=null；系统触发失效安全保守策略——先生成竖直限速约束并提示人工确认。操作员在 Web 工作台点击「含液体 / 空容器」后，无需重调大模型，本地 <5 ms 即刻生成完整 6 步建议方案并留存绿色审计徽标。",
               size=12.5, color=C_SLATE)
 
-    # ---------------- Slide 7: 真实照片与图形工作台 ----------------
+    # ---------------- Slide 7: Real-to-Sim 实拍与 3D 闭环展板 ----------------
     s7 = prs.slides.add_slide(blank)
-    _add_header(s7, "06  真实场景测试集与免安装可视化工作台", "支持单图分析、批量文件夹顺序处理、交互澄清与一键导出", 7)
-    p1 = ROOT / "data" / "photos" / "photo_desk1.jpg"
-    p4 = ROOT / "data" / "photos" / "photo_desk4.jpg"
-    if p1.exists():
-        s7.shapes.add_picture(str(p1), Inches(0.6), Inches(1.4), width=Inches(3.75))
-    if p4.exists():
-        s7.shapes.add_picture(str(p4), Inches(4.55), Inches(1.4), width=Inches(3.75))
-    _add_text(s7, 0.6, 4.35, 3.75, 0.35, "photo_desk1：俯拍白桌（马克杯+笔记本+绿植）", size=11, color=C_MUTED, align=PP_ALIGN.CENTER)
-    _add_text(s7, 4.55, 4.35, 3.75, 0.35, "photo_desk4：实拍工位（带盖杯+通电插线板+键盘）", size=11, color=C_MUTED, align=PP_ALIGN.CENTER)
+    _set_bg(s7, C_NAVY)
+    _add_rect(s7, 0, 0, 13.333, 0.92, RGBColor(0x0B, 0x13, 0x26))
+    _add_rect(s7, 0, 0.92, 13.333, 0.04, C_BLUE)
+    _add_text(s7, 0.55, 0.14, 10.5, 0.42, "06  Real-to-Sim 真实工位实拍 → 3D 安全仿真映射", size=22, bold=True, color=C_WHITE)
+    _add_text(s7, 0.55, 0.56, 11.2, 0.3, "从真实高危工位出发：VLM 100% 协议通过 + 17 条规则定性 + 单/双臂与 Franka Panda 7-DOF 物理验证", size=12, color=RGBColor(0x94, 0xA3, 0xB8))
+    _add_text(s7, 12.1, 0.25, 0.75, 0.4, "07 / 12", size=12, bold=True, color=RGBColor(0x60, 0xA5, 0xFA), align=PP_ALIGN.RIGHT)
+    r2s_img = ROOT / "results" / "unified_showcase" / "real_to_sim_showcase.png"
+    if r2s_img.exists():
+        s7.shapes.add_picture(str(r2s_img), Inches(0.55), Inches(1.12), width=Inches(12.22))
 
-    _add_rect(s7, 8.6, 1.4, 4.15, 5.45, C_WHITE, border_color=C_BORDER, radius=True)
-    _add_text(s7, 8.85, 1.6, 3.65, 0.4, "工程化交互亮点（app.py）", size=15.5, bold=True, color=C_BLUE)
-    _add_bullets(s7, 8.85, 2.15, 3.65, 4.5, [
-        "免 Python 独立打包：支持一键生成单文件 DeskSafety.exe，跨机拷贝双击即用。",
-        "批量文件夹模式：自动扫描整目录图片、逐图定制指令、顺序推理不爆显存。",
-        "集中交互澄清：汇总全部待澄清容器，一键确认并自动跳转下一张。",
-        "自包含 HTML 可视化：绿色目标框 + 橙色目的地虚线框 + 物体属性/证据详情表。"
-    ], size=12.5, space_after=10)
-
-    _add_rect(s7, 0.6, 4.85, 7.7, 2.0, C_BLUE_LIGHT, border_color=C_BLUE, radius=True)
-    _add_text(s7, 0.85, 5.0, 7.2, 0.35, "5 张真实桌面照片 + 3 组预置场景 + 15 条回归样例", size=13.5, bold=True, color=C_BLUE)
-    _add_text(s7, 0.85, 5.42, 7.2, 1.25,
-              "覆盖正常搬运、电子设备上方禁止、通电插线板触碰、多杯目标歧义、带盖/深色容器液体未知、锐利刀具与易碎堆叠等多种高危组合，严格区分离线回归与在线 VLM 实测口径。",
-              size=12.5, color=C_SLATE)
-
-    # ---------------- Slide 8: MuJoCo 仿真设计与视频展示 ----------------
+    # ---------------- Slide 8: 四大极端安全防线展板 ----------------
     s8 = prs.slides.add_slide(blank)
-    _add_header(s8, "07  MuJoCo 3.8 双臂安全滤波与 CRoSS-Dual 仿真", "把语义安全约束真正落到 50 Hz 机械臂逆运动学与 CBF-QP 物理控制闭环", 8)
-    _add_rect(s8, 0.55, 1.35, 6.0, 5.5, C_WHITE, border_color=C_BORDER, radius=True)
-    _add_text(s8, 0.8, 1.55, 5.5, 0.4, "仿真控制与 CBF 安全滤波设计", size=15.5, bold=True, color=C_NAVY)
-    _add_bullets(s8, 0.8, 2.1, 5.5, 4.5, [
-        "双 6-DoF 机械臂桌面场景：主臂（蓝）持液搬运，副臂（绿）移障；50 Hz 解析肘部向上 IK 杜绝连杆穿桌穿模。",
-        "动力学速度项 CBF-QP：计入径向接近刹车裕度 R_eff = R + v_in²/(2a_max)，实时过滤越界速度。",
-        "姿态与限速执行：执行 LIQUID_UPRIGHT 规则，将水杯倾角锁定在 ≤3.8°（远低于 10° 红线）、线速度 ≤0.048 m/s。",
-        "CRoSS-Dual 四阶段闭环：副臂慢速接近 → 移走笔记本至安全区 → 证据账本核实清空 → 主臂平稳直行送达。"
-    ], size=12.5, space_after=10)
-
-    _add_rect(s8, 6.85, 1.35, 5.9, 5.5, C_NAVY, border_color=C_BLUE, radius=True)
-    _add_text(s8, 7.15, 1.65, 5.3, 0.45, "🎬 现场演示视频播放区", size=18, bold=True, color=RGBColor(0x38, 0xBD, 0xF8))
-    _add_text(s8, 7.15, 2.25, 5.3, 0.9,
-              "答辩现场可点击播放已生成的两段高清 MuJoCo 实景视频（含实时阶段 HUD 字幕与倾角/速度/净空遥测）：",
-              size=12.5, color=RGBColor(0xE2, 0xE8, 0xF0))
-    _add_rect(s8, 7.15, 3.3, 5.3, 1.45, RGBColor(0x1E, 0x29, 0x3B), border_color=C_GREEN, radius=True)
-    _add_text(s8, 7.35, 3.45, 4.9, 0.35, "1. 三路同屏对比视频（推荐首播）", size=13.5, bold=True, color=RGBColor(0x34, 0xD3, 0x99))
-    _add_text(s8, 7.35, 3.85, 4.9, 0.8, "results/sim/mujoco_3way_comparison.mp4\n左：仅避碰违规越顶 ｜ 中：单臂 CBF 绕行 ｜ 右：CRoSS-Dual 双臂移障", size=11.5, color=C_WHITE)
-
-    _add_rect(s8, 7.15, 4.95, 5.3, 1.45, RGBColor(0x1E, 0x29, 0x3B), border_color=C_BLUE, radius=True)
-    _add_text(s8, 7.35, 5.1, 4.9, 0.35, "2. CRoSS-Dual 慢速高清双臂特写", size=13.5, bold=True, color=RGBColor(0x60, 0xA5, 0xFA))
-    _add_text(s8, 7.35, 5.5, 4.9, 0.8, "results/sim/mujoco_cross_dual_demo.mp4\n清晰展示副臂接近→抬起移走笔记本→撤离核实→主臂持杯全过程", size=11.5, color=C_WHITE)
+    _set_bg(s8, C_NAVY)
+    _add_rect(s8, 0, 0, 13.333, 0.92, RGBColor(0x0B, 0x13, 0x26))
+    _add_rect(s8, 0, 0.92, 13.333, 0.04, C_GREEN)
+    _add_text(s8, 0.55, 0.14, 10.5, 0.42, "07  四大极端安全防线（故障对抗与自主恢复）", size=22, bold=True, color=C_WHITE)
+    _add_text(s8, 0.55, 0.56, 11.2, 0.3, "感知模糊澄清 · CRoSS 遮挡悬停 · CFMs U 形 100/100 脱困 · 双臂移障与 Mini-Safe-RAX 95% 自动封存", size=12, color=RGBColor(0x94, 0xA3, 0xB8))
+    _add_text(s8, 12.1, 0.25, 0.75, 0.4, "08 / 12", size=12, bold=True, color=RGBColor(0x34, 0xD3, 0x99), align=PP_ALIGN.RIGHT)
+    fd_img = ROOT / "results" / "unified_showcase" / "four_defenses_board.png"
+    if fd_img.exists():
+        s8.shapes.add_picture(str(fd_img), Inches(0.68), Inches(1.10), width=Inches(11.95))
 
     # ---------------- Slide 9: 20 次蒙特卡洛仿真对照 ----------------
     s9 = prs.slides.add_slide(blank)
