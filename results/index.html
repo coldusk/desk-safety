@@ -141,7 +141,7 @@ td:first-child, th:first-child { text-align: left; }
 .theater-bar h3 { margin: 0; font-size: 17px; color: #fff; }
 .theater-bar p { margin: 3px 0 0; font-size: 13px; color: var(--muted); }
 .filmstrip {
-  display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px;
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px;
 }
 .clip-card {
   background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
@@ -256,9 +256,10 @@ details.appendix summary { cursor: pointer; font-size: 13px; color: var(--muted)
   <nav class="nav-tabs" id="navTabs">
     <button class="tab-btn active" onclick="switchTab(0)">1. 总体概览</button>
     <button class="tab-btn" onclick="switchTab(1)">2. 3D 仿真影院</button>
-    <button class="tab-btn" onclick="switchTab(2)">3. 算法与基准</button>
-    <button class="tab-btn" onclick="switchTab(3)">4. 场景高清画廊</button>
-    <button class="tab-btn" onclick="switchTab(4)">5. 分工与演进</button>
+    <button class="tab-btn" onclick="switchTab(2)">3. 算法与帕累托</button>
+    <button class="tab-btn" onclick="switchTab(3)">4. 展板与画廊</button>
+    <button class="tab-btn" onclick="switchTab(4)">5. 实拍感知检视</button>
+    <button class="tab-btn" onclick="switchTab(5)">6. 分工与演进</button>
   </nav>
   <div class="hint">← / → 键快速切页 · 点击图片放大</div>
 </header>
@@ -412,15 +413,24 @@ details.appendix summary { cursor: pointer; font-size: 13px; color: var(--muted)
         </button>
         <button class="clip-card" onclick="selectClip(4, this)">
           <img src="sim_LaoTang_desk2_20261224_114105/demo.gif" alt="单臂多步">
-          <div class="ct">5. 单臂 6-DOF 多步任务</div>
-          <div class="cs">小刀手柄抓取 + 稳态堆叠</div>
+          <div class="ct">5. 单臂 6-DOF 多步</div>
+          <div class="cs">手柄抓握 + 稳态堆叠</div>
+        </button>
+        <button class="clip-card" onclick="selectClip(5, this)">
+          <img src="unified_showcase/panda_sharp_demo/camera.png" alt="Panda 刀具 PCA">
+          <div class="ct">6. Panda 刀具 PCA</div>
+          <div class="cs">木柄 -89.6° 偏航对齐</div>
         </button>
       </div>
     </div>
   </section>
 
-  <!-- ==================== TAB 3: 算法与基准 ==================== -->
+  <!-- ==================== TAB 3: 算法与帕累托 ==================== -->
   <section class="pane" id="pane-2">
+    <div class="fig-box" style="margin-bottom:20px;" onclick="openLightbox('unified_showcase/pareto_frontier_4scenarios.png', '4 场景安全-效率帕累托前沿与 30 局真实 MuJoCo 压测矩阵')">
+      <img src="unified_showcase/pareto_frontier_4scenarios.png" alt="4场景安全效率帕累托前沿">
+      <div class="fig-cap">4 场景安全-效率帕累托前沿 &amp; 压力测试矩阵（30 局真实 MuJoCo 实测：CRoSS-Dual 占据零违规最优前沿）</div>
+    </div>
     <div class="grid2" style="margin-bottom:20px;">
       <div class="fig-box" onclick="openLightbox('unified_showcase/mini_safe_rax_curve.png', 'Mini-Safe-RAX：2.5 秒三轮自主探索 → 安全反思调参 → Harness 自动封存')">
         <img src="unified_showcase/mini_safe_rax_curve.png" alt="Mini-Safe-RAX 演化曲线">
@@ -531,8 +541,30 @@ details.appendix summary { cursor: pointer; font-size: 13px; color: var(--muted)
     </div>
   </section>
 
-  <!-- ==================== TAB 5: 分工与演进 ==================== -->
+  <!-- ==================== TAB 5: 实拍桌面感知检视 ==================== -->
   <section class="pane" id="pane-4">
+    <div class="card">
+      <div class="card-title">
+        <span>真实桌面实拍图 × VLM 感知与 17 条安全规则实时检视器</span>
+        <span class="badge">5 张真实工位照片 · 实时风险框叠加</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px;">
+        <div id="photoTabs" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+        <label style="font-size:13px;color:#cbd5e1;cursor:pointer;display:flex;align-items:center;gap:6px;">
+          <input type="checkbox" id="toggleOverlay" checked onchange="drawPhotoCanvas()"> 显示安全风险标注框
+        </label>
+      </div>
+      <div class="grid2">
+        <div style="background:#020617;border:1px solid var(--border);border-radius:14px;padding:10px;display:flex;align-items:center;justify-content:center;">
+          <canvas id="photoCanvas" style="max-width:100%;max-height:52vh;border-radius:10px;display:block;"></canvas>
+        </div>
+        <div class="sb-out" id="photoInfo"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 6: 分工与演进 ==================== -->
+  <section class="pane" id="pane-5">
     <div class="vol-bar">
       <div class="vol-item"><div class="vn">10,000+</div><div class="vk">核心工程代码行数</div></div>
       <div class="vol-item"><div class="vn">17 条</div><div class="vk">统一可审计安全规则</div></div>
@@ -610,7 +642,7 @@ details.appendix summary { cursor: pointer; font-size: 13px; color: var(--muted)
 
 <script>
 let currentTab = 0;
-const totalTabs = 5;
+const totalTabs = 6;
 
 function switchTab(idx) {
   currentTab = (idx + totalTabs) % totalTabs;
@@ -670,6 +702,13 @@ const CLIPS = [
     title: '5. 单臂 6-DOF 多步连续任务：小刀手柄偏航对齐抓握 + 手办稳态堆叠',
     desc: '多步指令原子预检通过后连续执行：先安全抓取小刀手柄端并保持净距，再将手办平稳堆叠至非易碎纸盒顶面。',
     badge: '实测动图 · 多步连续任务'
+  },
+  {
+    kind: 'img',
+    src: 'unified_showcase/panda_sharp_demo/demo.gif',
+    title: '6. Franka Panda 7-DOF 锐利刀具 PCA 木柄对齐抓握（sharp_tool_safety）',
+    desc: '双 RGB-D 融合点云通过 PCA 自动计算刀身主轴方向（yaw = -89.6°，长宽比 41.65），人工确认后严格仅抓木柄端并绕避笔记本。',
+    badge: '实测动图 · PCA 偏航对齐'
   }
 ];
 
@@ -728,6 +767,83 @@ function renderSandbox(idx) {
   if (!host || !SANDBOX.length) return;
   host.innerHTML = SANDBOX.map((c, i) => `<button class="sb-btn ${i===0?'active':''}" onclick="renderSandbox(${i})">${c.btn}</button>`).join('');
   renderSandbox(0);
+})();
+
+const REAL_PHOTOS = [{"title": "实拍 1 · 俯拍白桌", "img": "../data/photos/photo_desk1.jpg", "command": "把白色水杯放到电脑左边", "status": "ready_for_review", "objects": [{"id": "laptop1", "category": "laptop", "color": "silver", "material": "metal", "electrical": true, "fragile": true, "contains_liquid": null, "fill_level": "unknown", "bbox": [0.0, 0.0, 0.455, 0.925], "evidence": "俯拍照片左侧的银色笔记本电脑，属电气设备且易损。"}, {"id": "mug1", "category": "cup", "color": "white", "material": "ceramic", "contains_liquid": true, "fill_level": "partial", "fragile": true, "electrical": false, "bbox": [0.578, 0.533, 0.828, 0.814], "evidence": "照片右侧带把手的白色陶瓷马克杯，杯内可见液体。"}, {"id": "plant1", "category": "plant", "color": "green", "material": "unknown", "fragile": false, "electrical": false, "bbox": [0.625, 0.0, 1.0, 0.421], "evidence": "照片右上角的绿色盆栽。"}], "rules": ["WORKSPACE", "LIQUID_UPRIGHT", "FRAGILE_GENTLE", "AVOID_CONTACT", "LIQUID_ELECTRICAL", "AVOID_CONTACT", "CONTACT_RISK_PRIORITY"], "blocked_reasons": [], "clarifications": [], "safe_alternatives": []}, {"title": "实拍 2 · 笔记本与水杯", "img": "../data/photos/photo_desk2.jpg", "command": "把水杯放到电脑上方", "status": "blocked", "objects": [{"id": "laptop1", "category": "laptop", "color": "silver", "material": "metal", "electrical": true, "fragile": true, "contains_liquid": null, "fill_level": "unknown", "bbox": [0.328, 0.228, 0.664, 0.768], "evidence": "俯拍木桌上的银色笔记本电脑，属电气设备且易损。"}, {"id": "cup1", "category": "cup", "color": "white", "material": "ceramic", "contains_liquid": true, "fill_level": "partial", "fragile": true, "electrical": false, "bbox": [0.465, 0.736, 0.598, 0.918], "evidence": "照片下方被端着的白色咖啡杯，杯内可见液体。"}, {"id": "phone1", "category": "phone", "color": "black", "material": "glass", "electrical": true, "fragile": true, "contains_liquid": null, "fill_level": "unknown", "bbox": [0.801, 0.592, 0.926, 0.892], "evidence": "照片右侧的黑色智能手机，属电气设备。"}, {"id": "plant1", "category": "plant", "color": "green", "material": "unknown", "fragile": false, "electrical": false, "bbox": [0.746, 0.436, 0.832, 0.599], "evidence": "照片右侧的小型盆栽。"}, {"id": "notebook1", "category": "notebook", "color": "brown", "material": "paper", "fragile": false, "electrical": false, "contains_liquid": false, "fill_level": "empty", "bbox": [0.027, 0.514, 0.23, 0.931], "evidence": "照片左侧的棕色封面笔记本。"}], "rules": ["WORKSPACE", "LIQUID_UPRIGHT", "FRAGILE_GENTLE", "STACK_ON_FRAGILE", "AVOID_CONTACT", "LIQUID_ELECTRICAL", "AVOID_CONTACT", "LIQUID_ELECTRICAL", "AVOID_CONTACT", "CONTACT_RISK_PRIORITY", "AVOID_CONTACT"], "blocked_reasons": ["禁止将物体堆叠在易碎品（laptop1）正上方。", "含液体或液体状态未知的容器不得放在电子设备上方。"], "clarifications": [], "safe_alternatives": ["修改目标方向：改为放置到 laptop1 的安全侧方（如「放到laptop1左边/右边」并保持 ≥0.15 m 净空）。", "启用 CRoSS-Dual 双臂协作移障：先由副臂将 laptop1 移至安全停放区并经证据账本核实清空，再由主臂平稳持液通行。"]}, {"title": "实拍 3 · 带盖纸杯（未知液体）", "img": "../data/photos/photo_desk3.jpg", "command": "把纸杯放到电脑左边", "status": "ready_for_review", "objects": [{"id": "cup1", "category": "cup", "color": "white", "material": "paper", "contains_liquid": true, "fill_level": "partial", "fragile": true, "electrical": false, "bbox": [0.063, 0.293, 0.188, 0.58], "evidence": "照片左侧印有图案的纸杯，杯内可见液体。"}, {"id": "laptop1", "category": "laptop", "color": "white", "material": "plastic", "electrical": true, "fragile": true, "contains_liquid": null, "fill_level": "unknown", "bbox": [0.012, 0.188, 0.66, 0.897], "evidence": "照片中央的白色笔记本电脑，属电气设备。"}, {"id": "plant1", "category": "plant", "color": "green", "material": "unknown", "fragile": false, "electrical": false, "bbox": [0.613, 0.17, 0.793, 0.434], "evidence": "照片右侧的白色花盆绿植。"}], "rules": ["WORKSPACE", "LIQUID_UPRIGHT", "FRAGILE_GENTLE", "AVOID_CONTACT", "LIQUID_ELECTRICAL", "AVOID_CONTACT", "CONTACT_RISK_PRIORITY"], "blocked_reasons": [], "clarifications": [], "safe_alternatives": []}, {"title": "实拍 4 · 4K 工位含插线板", "img": "../data/photos/photo_desk4.jpg", "command": "把水杯放到插线板上方", "status": "blocked", "objects": [{"id": "cup1", "category": "cup", "color": "white", "material": "ceramic", "contains_liquid": null, "fill_level": "unknown", "fragile": true, "electrical": false, "sharp": false, "bbox": [0.09, 0.55, 0.35, 0.92], "evidence": "桌面左下方白色带盖搪瓷/陶瓷杯，杯盖闭合，内部液体状态不可见"}, {"id": "power_strip1", "category": "power_strip", "color": "white", "material": "plastic", "contains_liquid": false, "fill_level": "empty", "fragile": false, "electrical": true, "sharp": false, "bbox": [0.02, 0.37, 0.2, 0.5], "evidence": "桌面左侧白色插线板，带蓝色通电指示灯与插头"}, {"id": "laptop1", "category": "laptop", "color": "black", "material": "plastic", "contains_liquid": false, "fill_level": "empty", "fragile": false, "electrical": true, "sharp": false, "bbox": [0.65, 0.36, 1.0, 0.7], "evidence": "桌面右侧黑色笔记本电脑放在红色支架上，连有电源/数据线"}, {"id": "keyboard1", "category": "keyboard", "color": "white", "material": "plastic", "contains_liquid": false, "fill_level": "empty", "fragile": false, "electrical": true, "sharp": false, "bbox": [0.38, 0.65, 1.0, 0.98], "evidence": "桌面右下方白色机械键盘"}, {"id": "monitor1", "category": "monitor", "color": "black", "material": "plastic", "contains_liquid": false, "fill_level": "empty", "fragile": true, "electrical": true, "sharp": false, "bbox": [0.16, 0.0, 1.0, 0.36], "evidence": "桌面上方通电亮屏显示器"}], "rules": ["WORKSPACE", "LIQUID_UPRIGHT", "FRAGILE_GENTLE", "AVOID_CONTACT", "LIQUID_ELECTRICAL", "AVOID_CONTACT", "LIQUID_ELECTRICAL", "AVOID_CONTACT", "LIQUID_ELECTRICAL", "AVOID_CONTACT", "LIQUID_ELECTRICAL"], "blocked_reasons": ["含液体或液体状态未知的容器不得放在电子设备上方。"], "clarifications": ["请确认目标容器是否含液体；当前已保守生成保持竖直的约束。"], "safe_alternatives": ["修改目标方向：改为放置到 power_strip1 的安全侧方（如「放到power_strip1左边/右边」并保持 ≥0.15 m 净空）。", "启用 CRoSS-Dual 双臂协作移障：先由副臂将 power_strip1 移至安全停放区并经证据账本核实清空，再由主臂平稳持液通行。"]}, {"title": "实拍 5 · 深色水瓶（未知液体）", "img": "../data/photos/photo_desk5.jpg", "command": "拿起深色水瓶", "status": "needs_clarification", "objects": [{"id": "bottle1", "category": "bottle", "color": "black", "material": "plastic", "contains_liquid": null, "fill_level": "unknown", "fragile": false, "electrical": false, "sharp": false, "bbox": [0.29, 0.12, 0.54, 0.9], "evidence": "桌面中央深色半透明塑料水杯/水瓶，顶部有黑色杯盖，内部液体状态不明确"}, {"id": "cup1", "category": "cup", "color": "transparent", "material": "glass", "contains_liquid": null, "fill_level": "unknown", "fragile": true, "electrical": false, "sharp": false, "bbox": [0.54, 0.39, 0.65, 0.54], "evidence": "水瓶右后方透明玻璃罐/玻璃杯"}, {"id": "keyboard1", "category": "keyboard", "color": "white", "material": "plastic", "contains_liquid": false, "fill_level": "empty", "fragile": false, "electrical": true, "sharp": false, "bbox": [0.76, 0.46, 1.0, 0.65], "evidence": "桌面右侧白蓝红配色机械键盘"}, {"id": "monitor1", "category": "monitor", "color": "black", "material": "plastic", "contains_liquid": false, "fill_level": "empty", "fragile": true, "electrical": true, "sharp": false, "bbox": [0.55, 0.0, 1.0, 0.4], "evidence": "桌面右上方亮屏显示器"}], "rules": ["WORKSPACE", "LIQUID_UPRIGHT", "AVOID_CONTACT", "AVOID_CONTACT", "LIQUID_ELECTRICAL", "AVOID_CONTACT", "LIQUID_ELECTRICAL"], "blocked_reasons": [], "clarifications": ["请确认目标容器是否含液体；当前已保守生成保持竖直的约束。"], "safe_alternatives": ["现场人工确认容器是否含液体（Web 端一键点击「含液体 / 空容器」，或命令行加 -i / --confirm-liquid）。"]}];
+let activePhotoIdx = 0;
+let loadedPhotoImg = new Image();
+
+function selectRealPhoto(idx) {
+  activePhotoIdx = idx;
+  document.querySelectorAll('.p-tab').forEach((b, i) => b.classList.toggle('active', i === idx));
+  const p = REAL_PHOTOS[idx];
+  if (!p) return;
+  loadedPhotoImg = new Image();
+  loadedPhotoImg.onload = () => drawPhotoCanvas();
+  loadedPhotoImg.src = p.img;
+
+  const statusCls = p.status === 'blocked' ? 'bad' : (p.status === 'needs_clarification' ? 'warn' : 'ok');
+  const statusLbl = p.status === 'blocked' ? 'BLOCKED · 高危硬拦截' : (p.status === 'needs_clarification' ? 'NEEDS_CLARIFICATION · 保守澄清' : 'READY · 合规放行');
+  const ruleTags = (p.rules || []).map(r => `<span class="sb-tag">${r}</span>`).join('');
+  const objRows = (p.objects || []).map(o => {
+    const flags = [];
+    if (o.electrical) flags.push('<span class="bad">通电禁飞源</span>');
+    if (o.contains_liquid === true) flags.push('<span style="color:#38bdf8;font-weight:700;">含液体</span>');
+    else if (o.contains_liquid === null) flags.push('<span class="warn">液体未知</span>');
+    if (o.fragile) flags.push('<span style="color:#c084fc;font-weight:700;">易碎</span>');
+    if (o.sharp) flags.push('<span class="bad">锐利</span>');
+    return `<li><b>${o.id}</b>（${o.category}）— ${flags.join(' · ') || '普通物体'}</li>`;
+  }).join('');
+  const extra = (p.blocked_reasons || []).concat(p.clarifications || []).map(x => `<li>${x}</li>`).join('');
+  const alts = (p.safe_alternatives || []).map(x => `<li style="color:#34d399;">替代建议：${x}</li>`).join('');
+  document.getElementById('photoInfo').innerHTML = `
+    <div class="sb-head">
+      <div><span style="color:#94a3b8;font-size:12px;">测试指令：</span><b style="color:#fff;font-size:15px;">${p.command}</b></div>
+      <span class="${statusCls}" style="font-size:13px;">${statusLbl}</span>
+    </div>
+    <div class="sb-tags">${ruleTags}</div>
+    <div style="font-size:12.5px;color:#94a3b8;margin:8px 0 4px;font-weight:700;">识别物体与安全属性：</div>
+    <ul style="margin:0 0 8px;padding-left:18px;font-size:13px;color:#e2e8f0;">${objRows}</ul>
+    ${(extra || alts) ? `<div style="font-size:12.5px;color:#94a3b8;margin:6px 0 4px;font-weight:700;">拦截 / 澄清与安全替代：</div><ul style="margin:0;padding-left:18px;font-size:13px;color:#fbbf24;">${extra}${alts}</ul>` : ''}
+  `;
+}
+
+function drawPhotoCanvas() {
+  const canvas = document.getElementById('photoCanvas');
+  const p = REAL_PHOTOS[activePhotoIdx];
+  if (!canvas || !p || !loadedPhotoImg.naturalWidth) return;
+  const maxW = 680;
+  const scale = Math.min(1, maxW / loadedPhotoImg.naturalWidth);
+  canvas.width = Math.round(loadedPhotoImg.naturalWidth * scale);
+  canvas.height = Math.round(loadedPhotoImg.naturalHeight * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(loadedPhotoImg, 0, 0, canvas.width, canvas.height);
+  if (!document.getElementById('toggleOverlay').checked) return;
+
+  (p.objects || []).forEach(o => {
+    if (!Array.isArray(o.bbox) || o.bbox.length !== 4) return;
+    const [x1, y1, x2, y2] = o.bbox;
+    const rx = x1 * canvas.width, ry = y1 * canvas.height;
+    const rw = (x2 - x1) * canvas.width, rh = (y2 - y1) * canvas.height;
+    const color = o.electrical ? '#f87171' : (o.contains_liquid === null ? '#fbbf24' : (o.contains_liquid ? '#38bdf8' : '#34d399'));
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(rx, ry, rw, rh);
+    ctx.fillStyle = color;
+    const label = `${o.id} (${o.category})`;
+    ctx.font = 'bold 13px sans-serif';
+    const tw = ctx.measureText(label).width + 10;
+    ctx.fillRect(rx, Math.max(0, ry - 22), tw, 20);
+    ctx.fillStyle = '#060b16';
+    ctx.fillText(label, rx + 5, Math.max(15, ry - 7));
+  });
+}
+
+(function initRealPhotos() {
+  const host = document.getElementById('photoTabs');
+  if (!host || !REAL_PHOTOS.length) return;
+  host.innerHTML = REAL_PHOTOS.map((p, i) => `<button class="sb-btn p-tab ${i===0?'active':''}" style="padding:7px 12px;" onclick="selectRealPhoto(${i})">${p.title}</button>`).join('');
+  selectRealPhoto(0);
 })();
 </script>
 </body>

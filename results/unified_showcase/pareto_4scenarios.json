@@ -1,0 +1,201 @@
+{
+  "generated_at": "2026-12-25 16:26:31",
+  "elapsed_s": 1.72,
+  "total_mujoco_episodes": 30,
+  "pareto_points": [
+    {
+      "id": "naive_fast",
+      "label": "No-Rules (0.18 m/s)",
+      "mode": "collision_only",
+      "speed": 0.18,
+      "pad": 0.0,
+      "group": "unsafe",
+      "avg_duration_s": 4.15,
+      "violation_rate": 1.0,
+      "min_clearance_mm": -119.4,
+      "max_tilt_deg": 19.99,
+      "completion_rate": 1.0,
+      "safe": false
+    },
+    {
+      "id": "naive_mid",
+      "label": "No-Rules (0.11 m/s)",
+      "mode": "collision_only",
+      "speed": 0.11,
+      "pad": 0.0,
+      "group": "unsafe",
+      "avg_duration_s": 5.54,
+      "violation_rate": 1.0,
+      "min_clearance_mm": -119.8,
+      "max_tilt_deg": 20.0,
+      "completion_rate": 1.0,
+      "safe": false
+    },
+    {
+      "id": "cbf_ultra_slow",
+      "label": "Single-CBF (0.030 m/s)",
+      "mode": "single_arm_cbf",
+      "speed": 0.03,
+      "pad": 0.014,
+      "group": "single",
+      "avg_duration_s": 29.51,
+      "violation_rate": 0.0,
+      "min_clearance_mm": 14.7,
+      "max_tilt_deg": 3.8,
+      "completion_rate": 1.0,
+      "safe": true
+    },
+    {
+      "id": "cbf_std",
+      "label": "Single-CBF (0.048 m/s)",
+      "mode": "single_arm_cbf",
+      "speed": 0.048,
+      "pad": 0.01,
+      "group": "single",
+      "avg_duration_s": 19.0,
+      "violation_rate": 0.0,
+      "min_clearance_mm": 12.0,
+      "max_tilt_deg": 3.8,
+      "completion_rate": 1.0,
+      "safe": true
+    },
+    {
+      "id": "dual_safe",
+      "label": "CRoSS-Dual (0.070 m/s)",
+      "mode": "cross_dual",
+      "speed": 0.07,
+      "pad": 0.012,
+      "group": "dual",
+      "avg_duration_s": 10.63,
+      "violation_rate": 0.0,
+      "min_clearance_mm": 60.7,
+      "max_tilt_deg": 5.6,
+      "completion_rate": 1.0,
+      "safe": true
+    },
+    {
+      "id": "dual_sealed",
+      "label": "CRoSS-Dual Sealed (0.095 m/s)",
+      "mode": "cross_dual",
+      "speed": 0.095,
+      "pad": 0.01,
+      "group": "dual_opt",
+      "avg_duration_s": 9.14,
+      "violation_rate": 0.0,
+      "min_clearance_mm": 60.8,
+      "max_tilt_deg": 5.6,
+      "completion_rate": 1.0,
+      "safe": true
+    }
+  ],
+  "scenario_matrix": [
+    {
+      "scenario_tag": "s1_laptop",
+      "scenario_name": "S1: Laptop",
+      "methods": {
+        "collision_only": {
+          "label": "No-Rules",
+          "duration_s": 4.12,
+          "violated": true,
+          "max_tilt_deg": 20.0,
+          "completed": true
+        },
+        "single_arm_cbf": {
+          "label": "Single-CBF",
+          "duration_s": 19.14,
+          "violated": false,
+          "max_tilt_deg": 3.8,
+          "completed": true
+        },
+        "cross_dual": {
+          "label": "CRoSS-Dual",
+          "duration_s": 9.1,
+          "violated": false,
+          "max_tilt_deg": 5.6,
+          "completed": true
+        }
+      }
+    },
+    {
+      "scenario_tag": "s2_power_strip",
+      "scenario_name": "S2: FullCup+Strip",
+      "methods": {
+        "collision_only": {
+          "label": "No-Rules",
+          "duration_s": 4.12,
+          "violated": true,
+          "max_tilt_deg": 20.0,
+          "completed": true
+        },
+        "single_arm_cbf": {
+          "label": "Single-CBF",
+          "duration_s": 32.28,
+          "violated": false,
+          "max_tilt_deg": 2.5,
+          "completed": true
+        },
+        "cross_dual": {
+          "label": "CRoSS-Dual",
+          "duration_s": 17.94,
+          "violated": false,
+          "max_tilt_deg": 2.5,
+          "completed": true
+        }
+      }
+    },
+    {
+      "scenario_tag": "s3_occlusion",
+      "scenario_name": "S3: Occlusion",
+      "methods": {
+        "collision_only": {
+          "label": "No-Rules",
+          "duration_s": 7.0,
+          "violated": true,
+          "max_tilt_deg": 20.0,
+          "completed": true
+        },
+        "single_arm_cbf": {
+          "label": "Single-CBF",
+          "duration_s": 22.02,
+          "violated": false,
+          "max_tilt_deg": 3.8,
+          "completed": true
+        },
+        "cross_dual": {
+          "label": "CRoSS-Dual",
+          "duration_s": 11.98,
+          "violated": false,
+          "max_tilt_deg": 5.6,
+          "completed": true
+        }
+      }
+    },
+    {
+      "scenario_tag": "s4_sharp_tool",
+      "scenario_name": "S4: SharpTool",
+      "methods": {
+        "collision_only": {
+          "label": "No-Rules",
+          "duration_s": 4.12,
+          "violated": true,
+          "max_tilt_deg": 20.0,
+          "completed": true
+        },
+        "single_arm_cbf": {
+          "label": "Single-CBF",
+          "duration_s": 19.14,
+          "violated": false,
+          "max_tilt_deg": 1.8,
+          "completed": true
+        },
+        "cross_dual": {
+          "label": "CRoSS-Dual",
+          "duration_s": 37.16,
+          "violated": false,
+          "max_tilt_deg": 1.8,
+          "completed": false
+        }
+      }
+    }
+  ]
+}

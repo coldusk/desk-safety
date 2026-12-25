@@ -12,6 +12,7 @@ import json
 from pathlib import Path
 from typing import Any
 
+from safety.core import analyze
 from safety.mission_orchestrator import RESULTS_DIR, ROOT, SHOWCASE_DIR, run_organic_mission
 
 
@@ -73,6 +74,34 @@ def _write_portal_html(m: dict[str, Any], out_path: Path) -> None:
         },
     ]
     sandbox_json = json.dumps(sandbox_cases, ensure_ascii=False).replace("</", "<\\/")
+
+    # 预计算 5 张真实工位实拍图的 17 条规则分析结果（供 Tab 6 交互式实拍感知检视器使用）
+    photo_specs = [
+        ("photo_desk1.jpg", "scene_desk1.json", "实拍 1 · 俯拍白桌", "把白色水杯放到电脑左边"),
+        ("photo_desk2.jpg", "scene_desk2.json", "实拍 2 · 笔记本与水杯", "把水杯放到电脑上方"),
+        ("photo_desk3.jpg", "scene_desk3.json", "实拍 3 · 带盖纸杯（未知液体）", "把纸杯放到电脑左边"),
+        ("photo_desk4.jpg", "scene_desk4.json", "实拍 4 · 4K 工位含插线板", "把水杯放到插线板上方"),
+        ("photo_desk5.jpg", "scene_desk5.json", "实拍 5 · 深色水瓶（未知液体）", "拿起深色水瓶"),
+    ]
+    real_photos_data = []
+    for img_name, sc_name, title, cmd in photo_specs:
+        sc_path = ROOT / "data" / "photos" / sc_name
+        img_path = ROOT / "data" / "photos" / img_name
+        if sc_path.is_file() and img_path.is_file():
+            sc = json.loads(sc_path.read_text(encoding="utf-8-sig"))
+            an = analyze(sc, cmd)
+            real_photos_data.append({
+                "title": title,
+                "img": f"../data/photos/{img_name}",
+                "command": cmd,
+                "status": an["status"],
+                "objects": sc.get("objects", []),
+                "rules": [c["rule_id"] for c in an.get("constraints", [])],
+                "blocked_reasons": an.get("blocked_reasons", []),
+                "clarifications": an.get("clarifications", []),
+                "safe_alternatives": an.get("safe_alternatives", []),
+            })
+    real_photos_json = json.dumps(real_photos_data, ensure_ascii=False).replace("</", "<\\/")
 
     dual_rows = (m["stage4_benchmarks"]["mujoco_cross_dual_20"] or {}).get("summary", [])
     cfm_cont = (m["stage4_benchmarks"]["cfm_u_trap_100"] or {}).get("continuation_100", {})
@@ -252,7 +281,7 @@ td:first-child, th:first-child {{ text-align: left; }}
 .theater-bar h3 {{ margin: 0; font-size: 17px; color: #fff; }}
 .theater-bar p {{ margin: 3px 0 0; font-size: 13px; color: var(--muted); }}
 .filmstrip {{
-  display: grid; grid-template-columns: repeat(5, 1fr); gap: 12px;
+  display: grid; grid-template-columns: repeat(6, 1fr); gap: 10px;
 }}
 .clip-card {{
   background: var(--panel); border: 1px solid var(--border); border-radius: 12px;
@@ -367,9 +396,10 @@ details.appendix summary {{ cursor: pointer; font-size: 13px; color: var(--muted
   <nav class="nav-tabs" id="navTabs">
     <button class="tab-btn active" onclick="switchTab(0)">1. 总体概览</button>
     <button class="tab-btn" onclick="switchTab(1)">2. 3D 仿真影院</button>
-    <button class="tab-btn" onclick="switchTab(2)">3. 算法与基准</button>
-    <button class="tab-btn" onclick="switchTab(3)">4. 场景高清画廊</button>
-    <button class="tab-btn" onclick="switchTab(4)">5. 分工与演进</button>
+    <button class="tab-btn" onclick="switchTab(2)">3. 算法与帕累托</button>
+    <button class="tab-btn" onclick="switchTab(3)">4. 展板与画廊</button>
+    <button class="tab-btn" onclick="switchTab(4)">5. 实拍感知检视</button>
+    <button class="tab-btn" onclick="switchTab(5)">6. 分工与演进</button>
   </nav>
   <div class="hint">← / → 键快速切页 · 点击图片放大</div>
 </header>
@@ -523,15 +553,24 @@ details.appendix summary {{ cursor: pointer; font-size: 13px; color: var(--muted
         </button>
         <button class="clip-card" onclick="selectClip(4, this)">
           <img src="sim_LaoTang_desk2_20261224_114105/demo.gif" alt="单臂多步">
-          <div class="ct">5. 单臂 6-DOF 多步任务</div>
-          <div class="cs">小刀手柄抓取 + 稳态堆叠</div>
+          <div class="ct">5. 单臂 6-DOF 多步</div>
+          <div class="cs">手柄抓握 + 稳态堆叠</div>
+        </button>
+        <button class="clip-card" onclick="selectClip(5, this)">
+          <img src="unified_showcase/panda_sharp_demo/camera.png" alt="Panda 刀具 PCA">
+          <div class="ct">6. Panda 刀具 PCA</div>
+          <div class="cs">木柄 -89.6° 偏航对齐</div>
         </button>
       </div>
     </div>
   </section>
 
-  <!-- ==================== TAB 3: 算法与基准 ==================== -->
+  <!-- ==================== TAB 3: 算法与帕累托 ==================== -->
   <section class="pane" id="pane-2">
+    <div class="fig-box" style="margin-bottom:20px;" onclick="openLightbox('unified_showcase/pareto_frontier_4scenarios.png', '4 场景安全-效率帕累托前沿与 30 局真实 MuJoCo 压测矩阵')">
+      <img src="unified_showcase/pareto_frontier_4scenarios.png" alt="4场景安全效率帕累托前沿">
+      <div class="fig-cap">4 场景安全-效率帕累托前沿 &amp; 压力测试矩阵（30 局真实 MuJoCo 实测：CRoSS-Dual 占据零违规最优前沿）</div>
+    </div>
     <div class="grid2" style="margin-bottom:20px;">
       <div class="fig-box" onclick="openLightbox('unified_showcase/mini_safe_rax_curve.png', 'Mini-Safe-RAX：2.5 秒三轮自主探索 → 安全反思调参 → Harness 自动封存')">
         <img src="unified_showcase/mini_safe_rax_curve.png" alt="Mini-Safe-RAX 演化曲线">
@@ -642,8 +681,30 @@ details.appendix summary {{ cursor: pointer; font-size: 13px; color: var(--muted
     </div>
   </section>
 
-  <!-- ==================== TAB 5: 分工与演进 ==================== -->
+  <!-- ==================== TAB 5: 实拍桌面感知检视 ==================== -->
   <section class="pane" id="pane-4">
+    <div class="card">
+      <div class="card-title">
+        <span>真实桌面实拍图 × VLM 感知与 17 条安全规则实时检视器</span>
+        <span class="badge">5 张真实工位照片 · 实时风险框叠加</span>
+      </div>
+      <div style="display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;margin-bottom:14px;">
+        <div id="photoTabs" style="display:flex;flex-wrap:wrap;gap:8px;"></div>
+        <label style="font-size:13px;color:#cbd5e1;cursor:pointer;display:flex;align-items:center;gap:6px;">
+          <input type="checkbox" id="toggleOverlay" checked onchange="drawPhotoCanvas()"> 显示安全风险标注框
+        </label>
+      </div>
+      <div class="grid2">
+        <div style="background:#020617;border:1px solid var(--border);border-radius:14px;padding:10px;display:flex;align-items:center;justify-content:center;">
+          <canvas id="photoCanvas" style="max-width:100%;max-height:52vh;border-radius:10px;display:block;"></canvas>
+        </div>
+        <div class="sb-out" id="photoInfo"></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ==================== TAB 6: 分工与演进 ==================== -->
+  <section class="pane" id="pane-5">
     <div class="vol-bar">
       <div class="vol-item"><div class="vn">10,000+</div><div class="vk">核心工程代码行数</div></div>
       <div class="vol-item"><div class="vn">17 条</div><div class="vk">统一可审计安全规则</div></div>
@@ -721,7 +782,7 @@ details.appendix summary {{ cursor: pointer; font-size: 13px; color: var(--muted
 
 <script>
 let currentTab = 0;
-const totalTabs = 5;
+const totalTabs = 6;
 
 function switchTab(idx) {{
   currentTab = (idx + totalTabs) % totalTabs;
@@ -781,6 +842,13 @@ const CLIPS = [
     title: '5. 单臂 6-DOF 多步连续任务：小刀手柄偏航对齐抓握 + 手办稳态堆叠',
     desc: '多步指令原子预检通过后连续执行：先安全抓取小刀手柄端并保持净距，再将手办平稳堆叠至非易碎纸盒顶面。',
     badge: '实测动图 · 多步连续任务'
+  }},
+  {{
+    kind: 'img',
+    src: 'unified_showcase/panda_sharp_demo/demo.gif',
+    title: '6. Franka Panda 7-DOF 锐利刀具 PCA 木柄对齐抓握（sharp_tool_safety）',
+    desc: '双 RGB-D 融合点云通过 PCA 自动计算刀身主轴方向（yaw = -89.6°，长宽比 41.65），人工确认后严格仅抓木柄端并绕避笔记本。',
+    badge: '实测动图 · PCA 偏航对齐'
   }}
 ];
 
@@ -839,6 +907,83 @@ function renderSandbox(idx) {{
   if (!host || !SANDBOX.length) return;
   host.innerHTML = SANDBOX.map((c, i) => `<button class="sb-btn ${{i===0?'active':''}}" onclick="renderSandbox(${{i}})">${{c.btn}}</button>`).join('');
   renderSandbox(0);
+}})();
+
+const REAL_PHOTOS = {real_photos_json};
+let activePhotoIdx = 0;
+let loadedPhotoImg = new Image();
+
+function selectRealPhoto(idx) {{
+  activePhotoIdx = idx;
+  document.querySelectorAll('.p-tab').forEach((b, i) => b.classList.toggle('active', i === idx));
+  const p = REAL_PHOTOS[idx];
+  if (!p) return;
+  loadedPhotoImg = new Image();
+  loadedPhotoImg.onload = () => drawPhotoCanvas();
+  loadedPhotoImg.src = p.img;
+
+  const statusCls = p.status === 'blocked' ? 'bad' : (p.status === 'needs_clarification' ? 'warn' : 'ok');
+  const statusLbl = p.status === 'blocked' ? 'BLOCKED · 高危硬拦截' : (p.status === 'needs_clarification' ? 'NEEDS_CLARIFICATION · 保守澄清' : 'READY · 合规放行');
+  const ruleTags = (p.rules || []).map(r => `<span class="sb-tag">${{r}}</span>`).join('');
+  const objRows = (p.objects || []).map(o => {{
+    const flags = [];
+    if (o.electrical) flags.push('<span class="bad">通电禁飞源</span>');
+    if (o.contains_liquid === true) flags.push('<span style="color:#38bdf8;font-weight:700;">含液体</span>');
+    else if (o.contains_liquid === null) flags.push('<span class="warn">液体未知</span>');
+    if (o.fragile) flags.push('<span style="color:#c084fc;font-weight:700;">易碎</span>');
+    if (o.sharp) flags.push('<span class="bad">锐利</span>');
+    return `<li><b>${{o.id}}</b>（${{o.category}}）— ${{flags.join(' · ') || '普通物体'}}</li>`;
+  }}).join('');
+  const extra = (p.blocked_reasons || []).concat(p.clarifications || []).map(x => `<li>${{x}}</li>`).join('');
+  const alts = (p.safe_alternatives || []).map(x => `<li style="color:#34d399;">替代建议：${{x}}</li>`).join('');
+  document.getElementById('photoInfo').innerHTML = `
+    <div class="sb-head">
+      <div><span style="color:#94a3b8;font-size:12px;">测试指令：</span><b style="color:#fff;font-size:15px;">${{p.command}}</b></div>
+      <span class="${{statusCls}}" style="font-size:13px;">${{statusLbl}}</span>
+    </div>
+    <div class="sb-tags">${{ruleTags}}</div>
+    <div style="font-size:12.5px;color:#94a3b8;margin:8px 0 4px;font-weight:700;">识别物体与安全属性：</div>
+    <ul style="margin:0 0 8px;padding-left:18px;font-size:13px;color:#e2e8f0;">${{objRows}}</ul>
+    ${{(extra || alts) ? `<div style="font-size:12.5px;color:#94a3b8;margin:6px 0 4px;font-weight:700;">拦截 / 澄清与安全替代：</div><ul style="margin:0;padding-left:18px;font-size:13px;color:#fbbf24;">${{extra}}${{alts}}</ul>` : ''}}
+  `;
+}}
+
+function drawPhotoCanvas() {{
+  const canvas = document.getElementById('photoCanvas');
+  const p = REAL_PHOTOS[activePhotoIdx];
+  if (!canvas || !p || !loadedPhotoImg.naturalWidth) return;
+  const maxW = 680;
+  const scale = Math.min(1, maxW / loadedPhotoImg.naturalWidth);
+  canvas.width = Math.round(loadedPhotoImg.naturalWidth * scale);
+  canvas.height = Math.round(loadedPhotoImg.naturalHeight * scale);
+  const ctx = canvas.getContext('2d');
+  ctx.drawImage(loadedPhotoImg, 0, 0, canvas.width, canvas.height);
+  if (!document.getElementById('toggleOverlay').checked) return;
+
+  (p.objects || []).forEach(o => {{
+    if (!Array.isArray(o.bbox) || o.bbox.length !== 4) return;
+    const [x1, y1, x2, y2] = o.bbox;
+    const rx = x1 * canvas.width, ry = y1 * canvas.height;
+    const rw = (x2 - x1) * canvas.width, rh = (y2 - y1) * canvas.height;
+    const color = o.electrical ? '#f87171' : (o.contains_liquid === null ? '#fbbf24' : (o.contains_liquid ? '#38bdf8' : '#34d399'));
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 3;
+    ctx.strokeRect(rx, ry, rw, rh);
+    ctx.fillStyle = color;
+    const label = `${{o.id}} (${{o.category}})`;
+    ctx.font = 'bold 13px sans-serif';
+    const tw = ctx.measureText(label).width + 10;
+    ctx.fillRect(rx, Math.max(0, ry - 22), tw, 20);
+    ctx.fillStyle = '#060b16';
+    ctx.fillText(label, rx + 5, Math.max(15, ry - 7));
+  }});
+}}
+
+(function initRealPhotos() {{
+  const host = document.getElementById('photoTabs');
+  if (!host || !REAL_PHOTOS.length) return;
+  host.innerHTML = REAL_PHOTOS.map((p, i) => `<button class="sb-btn p-tab ${{i===0?'active':''}}" style="padding:7px 12px;" onclick="selectRealPhoto(${{i}})">${{p.title}}</button>`).join('');
+  selectRealPhoto(0);
 }})();
 </script>
 </body>

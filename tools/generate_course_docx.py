@@ -214,7 +214,8 @@ def build_docx() -> Path:
         ],
     )
     _add_figure(doc, ROOT / "results" / "unified_showcase" / "mini_safe_rax_curve.png", "图 9  Mini-Safe-RAX 三轮探索 → 反思调参 → Harness 封存演化曲线", 6.0)
-    _add_figure(doc, ROOT / "results" / "unified_showcase" / "single_vs_dual_chart.png", "图 10  同一 3D 布局下单臂 3D A* 与双臂 CRoSS-Dual 定量对比", 5.8)
+    _add_figure(doc, ROOT / "results" / "unified_showcase" / "pareto_frontier_4scenarios.png", "图 10  4 场景安全-效率帕累托前沿与 30 局真实 MuJoCo 压测矩阵", 6.0)
+    _add_figure(doc, ROOT / "results" / "unified_showcase" / "real_to_sim_showcase.png", "图 11  Real-to-Sim 真实工位实拍到 3D 物理安全仿真全链路映射", 6.0)
 
     # 第 4 章
     doc.add_heading("4 结论、工程质量与局限说明", level=1)
