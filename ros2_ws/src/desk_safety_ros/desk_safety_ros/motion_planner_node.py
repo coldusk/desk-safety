@@ -145,44 +145,46 @@ class MotionPlannerNode(Node):
         above_g = np.array([g_xyz[0], g_xyz[1], cruise_z + 0.02])
         place = np.array([g_xyz[0], g_xyz[1], g_xyz[2]])
 
-        # 50Hz 连续插值轨迹（零航点停顿抖动，防止夹持水杯中途晃落）
+        # 50Hz 连续柔和插值轨迹（延长闭合保压并降低提拉/横移加速度，防止圆柱水杯中途滑落）
         # (target_tip_xyz, yaw_rad, grip_ctrl, max_dq, err_tol_m_or_None)
         wps: list[tuple[np.ndarray, float, float, float, float | None]] = []
         for _ in range(120):
-            wps.append((pre, yaw, 255.0, 0.08, 0.008))
-        for i in range(1, 51):
-            t = i / 50.0
-            wps.append((pre * (1 - t) + grasp * t, yaw, 255.0, 0.06, None))
-        for _ in range(20):
-            wps.append((grasp, yaw, 255.0, 0.05, None))
-        for _ in range(40):
-            wps.append((grasp, yaw, 0.0, 0.04, None))
-        for i in range(1, 51):
-            t = i / 50.0
-            wps.append((grasp * (1 - t) + pre * t, yaw, 0.0, 0.05, None))
-        # 连续平滑沿 safe_path 搬运（180 步，无顿挫）
+            wps.append((pre, yaw, 255.0, 0.07, 0.008))
+        for i in range(1, 61):
+            t = i / 60.0
+            wps.append((pre * (1 - t) + grasp * t, yaw, 255.0, 0.045, None))
+        for _ in range(25):
+            wps.append((grasp, yaw, 255.0, 0.035, None))
+        # 充分闭合保压（70 步 ≈ 1.4 s），确保两指完全贴合并消除微滑
+        for _ in range(70):
+            wps.append((grasp, yaw, 0.0, 0.025, None))
+        # 低加速度垂直平稳提拉（80 步）
+        for i in range(1, 81):
+            t = i / 80.0
+            wps.append((grasp * (1 - t) + pre * t, yaw, 0.0, 0.030, None))
+        # 连续平滑沿 safe_path 搬运（260 步，低侧向加速度防晃落）
         n_sp = len(self.safe_path)
-        for i in range(1, 181):
-            s = i / 180.0
+        for i in range(1, 261):
+            s = i / 260.0
             fi = s * (n_sp - 1)
             i0 = min(n_sp - 2, int(fi))
             lt = fi - i0
             p0 = np.array(self.safe_path[i0])
             p1 = np.array(self.safe_path[i0 + 1])
             pt = p0 * (1.0 - lt) + p1 * lt
-            wps.append((np.array([pt[0], pt[1], cruise_z + 0.02]), yaw, 0.0, 0.06, None))
-        for _ in range(30):
-            wps.append((above_g, yaw, 0.0, 0.05, None))
-        for i in range(1, 51):
-            t = i / 50.0
-            wps.append((above_g * (1 - t) + place * t, yaw, 0.0, 0.05, None))
-        for _ in range(30):
-            wps.append((place, yaw, 0.0, 0.04, None))
-        for _ in range(30):
-            wps.append((place, yaw, 255.0, 0.04, None))
-        for i in range(1, 31):
-            t = i / 30.0
-            wps.append((place * (1 - t) + above_g * t, yaw, 255.0, 0.06, None))
+            wps.append((np.array([pt[0], pt[1], cruise_z + 0.02]), yaw, 0.0, 0.035, None))
+        for _ in range(35):
+            wps.append((above_g, yaw, 0.0, 0.030, None))
+        for i in range(1, 76):
+            t = i / 75.0
+            wps.append((above_g * (1 - t) + place * t, yaw, 0.0, 0.030, None))
+        for _ in range(35):
+            wps.append((place, yaw, 0.0, 0.025, None))
+        for _ in range(35):
+            wps.append((place, yaw, 255.0, 0.035, None))
+        for i in range(1, 36):
+            t = i / 35.0
+            wps.append((place * (1 - t) + above_g * t, yaw, 255.0, 0.055, None))
 
         self.waypoints = wps
         self.wp_idx = 0

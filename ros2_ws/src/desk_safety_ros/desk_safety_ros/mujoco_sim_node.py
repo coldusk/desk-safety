@@ -143,12 +143,18 @@ class MuJoCoSimNode(Node):
         self.model.actuator_biasprm[7, 1] = -kp_grip
         self.model.actuator_biasprm[7, 2] = -40.0
         for gid in range(self.model.ngeom):
-            bname = mujoco.mj_id2name(self.model, mujoco.mjtObj.mjOBJ_BODY, self.model.geom_bodyid[gid])
+            bname = mujoco.mj_id2name(self.model, mujoco.mjtObj.mjOBJ_BODY, self.model.geom_bodyid[gid]) or ""
             if bname in ("left_finger", "right_finger"):
-                self.model.geom_friction[gid] = [3.2, 0.28, 0.08]
-                self.model.geom_condim[gid] = 4
-                self.model.geom_solref[gid] = [0.004, 1.0]
-                self.model.geom_solimp[gid] = [0.97, 0.99, 0.001, 0.5, 2.0]
+                self.model.geom_friction[gid] = [4.0, 0.35, 0.12]
+                self.model.geom_condim[gid] = 6
+                self.model.geom_solref[gid] = [0.005, 1.0]
+                self.model.geom_solimp[gid] = [0.97, 0.995, 0.001, 0.5, 2.0]
+            elif bname.startswith("obj_"):
+                # 提升桌面可抓物体防滑与柔顺接触阻尼，防止刚性平行指尖夹持圆柱杯时侧向滑脱
+                self.model.geom_friction[gid] = [3.0, 0.28, 0.08]
+                self.model.geom_condim[gid] = 6
+                self.model.geom_solref[gid] = [0.006, 1.0]
+                self.model.geom_solimp[gid] = [0.95, 0.99, 0.001, 0.5, 2.0]
 
         self.data = mujoco.MjData(self.model)
         _init_qpos = self.data.qpos.copy()
@@ -298,8 +304,13 @@ class MuJoCoSimNode(Node):
         self.pub_sim_scene.publish(arr)
 
     def _step_physics(self) -> None:
-        self.data.ctrl[:] = self.target_ctrl
-        for _ in range(10):
+        # 机械臂 7 关节采用子步平滑插值，消除相机渲染导致的瞬时加速度冲击；夹爪保持紧固力
+        start_arm = self.data.ctrl[:7].copy()
+        goal_arm = self.target_ctrl[:7]
+        self.data.ctrl[7] = self.target_ctrl[7]
+        for k in range(1, 11):
+            alpha = k / 10.0
+            self.data.ctrl[:7] = start_arm * (1.0 - alpha) + goal_arm * alpha
             mujoco.mj_step(self.model, self.data)
         self._publish_joint_state()
         self._scene_tick += 1
