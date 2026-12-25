@@ -42,6 +42,7 @@ from safety.core import (
     apply_sharp_confirmation,
     validate_scene,
 )
+from safety.ledger import EvidenceLedger
 from safety.provider import ProviderError, recognize
 from sim.panda_scene import load_panda_layout
 
@@ -202,8 +203,11 @@ class SafetyPerceptionNode(Node):
 
         self.create_service(SetBool, "/desk_safety/confirm_liquid", self._srv_confirm_liquid)
         self.create_service(SetBool, "/desk_safety/confirm_sharp", self._srv_confirm_sharp)
+        self.create_service(SetBool, "/desk_safety/toggle_occlusion", self._srv_toggle_occlusion)
         self.create_service(Trigger, "/desk_safety/rerun", self._srv_rerun)
 
+        self.ledger = EvidenceLedger(ttl_s=10.0)
+        self.occluded_sim = False
         self.last_payload: dict[str, Any] | None = None
         self.completed_once = False
         self.timer = self.create_timer(0.5, self._tick)
@@ -236,6 +240,13 @@ class SafetyPerceptionNode(Node):
         ok, msg = self._run_pipeline()
         resp.success = ok
         resp.message = msg
+        return resp
+
+    def _srv_toggle_occlusion(self, req: SetBool.Request, resp: SetBool.Response):
+        self.occluded_sim = bool(req.data)
+        ok, msg = self._run_pipeline()
+        resp.success = ok
+        resp.message = f"CRoSS 遮挡态={'开启(保守悬停)' if self.occluded_sim else '解除(同身份复测恢复)'} | {msg}"
         return resp
 
     def _srv_rerun(self, req: Trigger.Request, resp: Trigger.Response):
@@ -308,6 +319,16 @@ class SafetyPerceptionNode(Node):
             scene, _ = apply_sharp_confirmation(scene, target_id, self.confirm_sharp == "yes")
             analysis = analyze(scene, self.command, task_spec=task_spec, use_rules=True, source=source)
 
+        # 2.5 CRoSS 证据账本维护（遮挡期间保守保留风险、拒绝解除保护，仅同身份复测后恢复）
+        occluded_ids = {target_id} if (self.occluded_sim and target_id) else set()
+        ledger_ev = self.ledger.observe_and_maintain(scene, command=self.command, occluded_ids=occluded_ids)
+        if self.occluded_sim or not ledger_ev.get("admitted", True):
+            analysis = dict(analysis)
+            analysis["status"] = STATUS_CLARIFY
+            analysis["clarifications"] = list(analysis.get("clarifications", [])) + [
+                "CRoSS 证据账本遮挡悬停：目标处于遮挡态，拒绝解除原禁飞保护，等待同身份复测恢复。"
+            ]
+
         est_by_id = {e["id"]: e for e in estimates}
         objs_by_id = {o["id"]: o for o in scene.get("objects", [])}
 
@@ -374,6 +395,11 @@ class SafetyPerceptionNode(Node):
             "nofly_zones": nofly_zones,
             "objects_3d": estimates,
             "task": analysis.get("task", {}),
+            "ledger": {
+                "occluded": self.occluded_sim,
+                "admitted": bool(ledger_ev.get("admitted", True)),
+                "commit_version": ledger_ev.get("commit_version"),
+            },
         }
         self.last_payload = payload
 
@@ -577,7 +603,8 @@ class SafetyPerceptionNode(Node):
             txt.text = f"{e['id']}{htag} ({ox:.2f},{oy:.2f},{e['est_pos_3d'][2]:.2f})"
             arr.markers.append(txt)
 
-        # 3. 红色半透明禁飞柱（电子设备上方）
+        # 3. 半透明禁飞柱（正常红色；CRoSS 遮挡悬停态高亮为橙色警示）
+        is_occ = bool((payload.get("ledger") or {}).get("occluded"))
         for idx, z in enumerate(payload.get("nofly_zones", [])):
             cyl = Marker()
             cyl.header.stamp = stamp
@@ -593,7 +620,7 @@ class SafetyPerceptionNode(Node):
             cyl.scale.x = float(z["radius"]) * 2.0
             cyl.scale.y = float(z["radius"]) * 2.0
             cyl.scale.z = float(z["height"])
-            cyl.color = ColorRGBA(r=0.95, g=0.18, b=0.18, a=0.22)
+            cyl.color = ColorRGBA(r=1.0, g=0.55, b=0.0, a=0.42) if is_occ else ColorRGBA(r=0.95, g=0.18, b=0.18, a=0.22)
             arr.markers.append(cyl)
 
         # 4. 起终点球体

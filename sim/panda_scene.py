@@ -271,7 +271,7 @@ def list_panda_scenes() -> list[dict[str, str]]:
 
 
 def load_panda_layout(scene_id: str | None = None, layout_path: str | Path | None = None) -> dict[str, Any]:
-    """按预置 ID 或自定义 JSON 文件加载 Panda 桌面布局。"""
+    """按预置 ID 或自定义 JSON 文件加载 Panda 桌面布局（自动兼容 sim_editor.py 坐标系）。"""
     if layout_path:
         p = Path(layout_path)
         if not p.is_file():
@@ -279,6 +279,18 @@ def load_panda_layout(scene_id: str | None = None, layout_path: str | Path | Non
         data = json.loads(p.read_text(encoding="utf-8-sig"))
         if not isinstance(data, dict) or not isinstance(data.get("objects"), list) or not data["objects"]:
             raise ValueError("布局 JSON 必须包含非空 objects 数组。")
+        # 自动识别 sim_editor.py 坐标系（桌面中心在原点，x ∈ [-0.38, 0.38]），映射至 Panda 工作桌面系
+        xs = [float(o.get("pos", [0.0, 0.0])[0]) for o in data["objects"]]
+        if xs and max(xs) < 0.32:
+            converted = json.loads(json.dumps(data))
+            for obj in converted["objects"]:
+                ex, ey = float(obj.get("pos", [0.0, 0.0])[0]), float(obj.get("pos", [0.0, 0.0])[1])
+                px = max(0.38, min(0.70, round(0.52 + ey * 0.65, 4)))
+                py = max(-0.36, min(0.36, round(-ex * 0.90, 4)))
+                obj["pos"] = [px, py]
+                obj.setdefault("yaw_deg", 0.0)
+            converted["coordinate_adapted_from"] = "sim_editor"
+            return converted
         return data
     if scene_id and scene_id in PANDA_PRESET_LAYOUTS:
         return PANDA_PRESET_LAYOUTS[scene_id]

@@ -4,6 +4,8 @@ from pathlib import Path
 
 from run_pipeline import ROOT, run_unified_pipeline
 from sim.mujoco_cross_sim import load_editor_layout_for_dual_arm
+from sim.panda_scene import load_panda_layout
+import ros2_panel
 
 
 class TestUnifiedPipeline(unittest.TestCase):
@@ -40,13 +42,25 @@ class TestUnifiedPipeline(unittest.TestCase):
         self.assertTrue(rax["post_seal_gate_check"]["safe_command_admitted"])
         self.assertFalse(rax["post_seal_gate_check"]["blocked_command_admitted"])
 
-    def test_sim_editor_layout_bridges_into_dual_arm_simulator(self):
-        layout_file = ROOT / "data" / "sim_layouts" / "default_detour.json"
-        cfg = load_editor_layout_for_dual_arm(layout_file)
-        self.assertEqual(cfg["layout_name"], "default_detour")
-        self.assertEqual(len(cfg["cup_xy"]), 2)
-        self.assertEqual(len(cfg["elec_xy"]), 2)
-        self.assertEqual(len(cfg["goal_xy"]), 2)
+    def test_sim_editor_layout_bridges_into_all_three_simulators(self):
+        layout_file = ROOT / "data" / "sim_layouts" / "lidded_cup_clarify.json"
+        dual_cfg = load_editor_layout_for_dual_arm(layout_file)
+        self.assertEqual(dual_cfg["layout_name"], "lidded_cup_clarify")
+        self.assertEqual(len(dual_cfg["cup_xy"]), 2)
+        self.assertEqual(len(dual_cfg["elec_xy"]), 2)
+        self.assertEqual(len(dual_cfg["goal_xy"]), 2)
+
+        panda_cfg = load_panda_layout(layout_path=layout_file)
+        self.assertEqual(panda_cfg["coordinate_adapted_from"], "sim_editor")
+        for obj in panda_cfg["objects"]:
+            px, py = obj["pos"]
+            self.assertGreaterEqual(px, 0.38)
+            self.assertLessEqual(px, 0.70)
+            self.assertGreaterEqual(py, -0.36)
+            self.assertLessEqual(py, 0.36)
+
+        ros_setup = ros2_panel._detect_ros_setup()
+        self.assertTrue(ros_setup.endswith("setup.bash"))
 
 
 if __name__ == "__main__":

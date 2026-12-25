@@ -137,19 +137,22 @@ def build_docx() -> Path:
     )
     _add_figure(doc, ROOT / "data" / "photos" / "photo_desk4.jpg", "图 1  真实工位桌面实拍测试图（photo_desk4：带盖水杯、通电插线板、笔记本与键盘）", 4.6)
 
-    doc.add_heading("2.2 13 条可审计安全规则、CRoSS 证据账本与 Reflexion 替代建议", level=2)
+    doc.add_heading("2.2 17 条可审计安全规则、CRoSS 证据账本与 Reflexion 替代建议", level=2)
     doc.add_paragraph(
-        "规则库（data/rules.json v1.2）涵盖 13 条硬/软安全约束：包括常规含液（≤10°/≤0.05 m/s）、满液极低速（LIQUID_FULL_EXTRA_CARE ≤5°/≤0.03 m/s）、"
-        "禁止堆叠在易碎品上方、禁止锐利金属越过电子设备上方、可控接触优先级、双臂移障与遮挡保守保留。"
-        "CRoSS 证据账本（safety/ledger.py）对每次输入计算 SHA-256 冻结哈希，实现「跟踪清理与退出授权分离」；"
+        "规则库（data/rules.json v1.3）涵盖 17 条硬/软安全约束：包括常规含液（≤10°/≤0.05 m/s）、满液极低速（LIQUID_FULL_EXTRA_CARE ≤5°/≤0.03 m/s）、"
+        "禁止堆叠在易碎/不稳定承托物上方（STACK_ON_FRAGILE / STACK_UNSTABLE_SUPPORT）、锋利手柄抓取与安全净距（SHARP_HANDLE_GRASP / SHARP_CLEARANCE）、"
+        "禁止锐利金属越过电子设备上方、可控接触优先级、双臂移障与遮挡保守保留。"
+        "CRoSS 证据账本（safety/ledger.py）对每次输入计算 SHA-256 冻结哈希，实现「跟踪清理与退出授权分离」，并已接入 ROS 2 感知节点支持遮挡悬停；"
         "当任务被 blocked 时，core.py 自动生成 Reflexion 反思式安全替代建议（如改放侧方或启用 CRoSS-Dual 副臂移障）并渲染至自包含 HTML 报告。"
     )
 
-    doc.add_heading("2.3 RAX 安全门控技能库与 Piper 真机迁移桥接层", level=2)
+    doc.add_heading("2.3 Mini-Safe-RAX 技能封存、Franka Panda 双 RGB-D / ROS 2 与 Piper 真机桥接", level=2)
     doc.add_paragraph(
-        "为打通从仿真到具身技能复用与真机部署的最后一公里，系统新增：（1）safety/skill_library.py 实现 RAX 风格技能生命周期"
-        "（exploration → rehearsal → sealed，仅成功率 ≥90% 且 0 违规方可封存）并强制绑定 13 条规则门控；"
-        "（2）safety/piper_bridge.py 实现双 RealSense D435 手眼外参 4×4 齐次变换、Piper 速度/加速度/倾角/夹爪力包络编译与急停/标定硬互锁。"
+        "为打通从仿真到真机级感知与技能复用的最后一公里，系统新增："
+        "（1）sim/mini_safe_rax.py + safety/skill_library.py 实现 0 Token、2.5 s 三轮 MuJoCo 探索 → Reflexion 调参 → Harness 封存闭环"
+        "（Round 1 100% 违规拒收 → Round 2 单臂 19.45 s 预演 → Round 3 双臂 95% 完成/0 违规/10.69 s 自动封存）；"
+        "（2）sim/panda_scene.py + sim/rgbd_perception.py + ros2_ws/src/desk_safety_ros 实现官方 Franka Panda 7-DOF + 双视角 122,372 点融合点云无真值感知（带盖水杯误差 1.9 mm）与 ROS 2（兼容 Jazzy/Humble）三节点隔离；"
+        "（3）safety/piper_bridge.py 实现双 RealSense D435 手眼外参 4×4 齐次变换、双限速安全包络编译与急停/标定硬互锁。"
     )
 
     # 第 3 章
@@ -196,12 +199,29 @@ def build_docx() -> Path:
     )
     _add_figure(doc, ROOT / "results" / "sim" / "cfm_u_trap_comparison.png", "图 8  U 形腔体障碍三法轨迹对照（HOCBF 截停 vs ICF-Only 腔内受困 vs CFMs 安全到达）", 6.0)
 
+    doc.add_heading("3.4 同布局三范式总对照与 Mini-Safe-RAX / Franka Panda 双 RGB-D 实测", level=2)
+    doc.add_paragraph(
+        "基于 sim_editor.py 产出的同一份带盖水杯布局（lidded_cup_clarify.json），系统通过统一坐标适配器同时驱动三套仿真范式，"
+        "并在 2.5 s 内完成 Mini-Safe-RAX 三轮自主探索、反思调参与 Harness 正式封存："
+    )
+    _add_styled_table(
+        doc,
+        ["仿真范式（同一 lidded_cup_clarify 布局）", "感知输入方式", "禁飞区违规", "关键精度指标", "执行耗时 / 特色"],
+        [
+            ["单臂 6-DOF 3D A*（成员 A）", "统一布局 3D 坐标", "0 次", "IK 误差 0.25 mm", "10.64 s（多步基线）"],
+            ["Franka Panda 7-DOF（成员 B）", "122,372 点双 RGB-D 零真值", "0 次", "水杯点云误差 1.9 mm", "ROS 2 三节点 + RViz2 遮挡悬停"],
+            ["双臂 CRoSS-Dual（成员 C）", "WorldACI + CRoSS 账本", "0 次", "夹爪脱离 0.000 mm", "9.34 s（提速 12.2%，RAX 95% 封存）"],
+        ],
+    )
+    _add_figure(doc, ROOT / "results" / "unified_showcase" / "mini_safe_rax_curve.png", "图 9  Mini-Safe-RAX 三轮探索 → 反思调参 → Harness 封存演化曲线", 6.0)
+    _add_figure(doc, ROOT / "results" / "unified_showcase" / "single_vs_dual_chart.png", "图 10  同一 3D 布局下单臂 3D A* 与双臂 CRoSS-Dual 定量对比", 5.8)
+
     # 第 4 章
     doc.add_heading("4 结论、工程质量与局限说明", level=1)
     doc.add_paragraph(
         "本项目完成了从真实图像识别 / 3D 交互布局编辑、17 条统一安全规则、多步有序任务原子预检、CRoSS 证据账本、Reflexion 安全替代、"
-        "RAX 安全技能库、Piper 真机迁移桥接到 MuJoCo 单臂 3D A* 与双臂 4 场景动力学仿真的完整一体化闭环，并通过 run_pipeline.py 与 "
-        "results/index.html 统一汇聚全部实测与可视化成果，全部 79 项全链路单元测试（Windows 69 项 + WSL MuJoCo 10 项）与 15 条离线回归 100% 通过。"
+        "Mini-Safe-RAX 封存技能库、Franka Panda 7-DOF 双 RGB-D 无真值感知与 ROS 2 三节点、Piper 真机迁移桥接到 MuJoCo 单/双臂动力学仿真的完整闭环，"
+        "并通过 safety/mission_orchestrator.py 与 results/index.html 实现 6 阶段单一数据源实时血缘追踪，全部 79 项单元测试（Windows 69 + WSL MuJoCo 10）与 15 条离线回归 100% 通过。"
         "客观边界方面，当前物理验证基于 MuJoCo 仿真与 Dry-Run 桥接，上真机前需结合具体机械臂与夹爪完成在线手眼与力控标定。"
     )
 

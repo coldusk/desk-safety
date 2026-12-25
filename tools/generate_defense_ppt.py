@@ -195,9 +195,9 @@ def build_presentation() -> Path:
         _add_text(s3, 6.6, ly + 0.16, 5.9, 0.3, lsub, size=11, color=C_MUTED, align=PP_ALIGN.RIGHT)
         _add_text(s3, 0.95, ly + 0.54, 11.5, 1.1, desc, size=12.5, color=C_SLATE)
 
-    # ---------------- Slide 4: 13 条规则库 ----------------
+    # ---------------- Slide 4: 17 条规则库 ----------------
     s4 = prs.slides.add_slide(blank)
-    _add_header(s4, "03  可扩展安全规则库（v1.2 · 共 13 条规则）", "数据与逻辑解耦：参数存于 data/rules.json，触发与门控由 safety/core.py 严格审计", 4)
+    _add_header(s4, "03  可扩展安全规则库（v1.3 · 共 17 条统一规则）", "数据与逻辑解耦：参数存于 data/rules.json，支持单/多步原子预检与人工二次澄清", 4)
     _add_table(
         s4, 0.55, 1.28, 12.2, 5.75,
         ["规则类别", "规则 ID", "硬/软约束", "核心安全策略与关键参数"],
@@ -349,14 +349,14 @@ def build_presentation() -> Path:
     s11 = prs.slides.add_slide(blank)
     _add_header(s11, "10  工程质量验收、团队分工与能力边界", "透明呈现验证指标、3 人分工协作与后续实机部署路线图", 11)
     _add_table(
-        s11, 0.55, 1.3, 12.2, 2.45,
-        ["成员角色", "主责模块", "核心交付与验证成果"],
+        s11, 0.55, 1.3, 12.2, 2.55,
+        ["成员角色（1:1:1 均衡分工）", "主责模块与接口契约", "核心交付与量化实测成果"],
         [
-            ["成员 A（仿真与控制）", "sim/mujoco_cross_sim.py · cfm_u_trap_sim.py", "MuJoCo 4 场景仿真、Box-SDF CBF、CFMs U 形 100/100 避障、物理曲线与视频"],
-            ["成员 B（感知与评测）", "safety/provider.py · preprocess.py · evaluate_vlm.py", "Ollama qwen2.5vl:7b 10 样例实测（0%→100%）、大图提速 3 倍、测试集采集"],
-            ["成员 C（架构与交付）", "safety/core.py · ledger.py · skill_library.py · piper_bridge.py", "13 条规则、CRoSS 账本、RAX 技能库、Piper 桥接、64 项测试、Word/PPT"],
+            ["成员 A（场景标准与单臂/VLM）", "sim_editor.py · run_sim.py · evaluate_vlm.py", "统一 3D 布局标准（三引擎兼容）、单臂 6-DOF 3D A*（10.64 s）、VLM 0%→100% 实拍评测、10 项仿真单测"],
+            ["成员 B（Panda 7-DOF 与 ROS 2）", "run_panda_sim.py · rgbd_perception.py · ros2_ws/*", "Franka Panda 7-DOF + 双 RGB-D 12 万点零真值定位（1.9 mm）、ROS 2 三节点 + CRoSS 遮挡悬停与双 Web 控制台"],
+            ["成员 C（规则账本与双臂总控）", "core.py · ledger.py · mujoco_cross_sim.py · mini_safe_rax.py", "17 条规则与账本、双臂 20/20 提速 51.6%（0.000 mm）、Mini-Safe-RAX 95% 封存、CFMs 100/100、总控门户与报告"],
         ],
-        font_size=11.5,
+        font_size=11.0,
     )
     _add_rect(s11, 0.55, 4.05, 5.95, 2.85, C_BLUE_LIGHT, border_color=C_BLUE, radius=True)
     _add_text(s11, 0.8, 4.22, 5.4, 0.36, "软件工程质量与可复现性", size=14.5, bold=True, color=C_BLUE)
@@ -381,9 +381,9 @@ def build_presentation() -> Path:
     _add_text(s12, 0.9, 1.3, 11.5, 0.6, "项目总结", size=16, bold=True, color=RGBColor(0x34, 0xD3, 0x99))
     _add_text(s12, 0.9, 1.95, 11.5, 1.1, "可解释 · 可验证 · 可仿真的桌面具身安全闭环", size=30, bold=True, color=C_WHITE)
     _add_bullets(s12, 0.9, 3.25, 11.2, 2.5, [
-        "语义与规则解耦：qwen2.5vl:7b 提取事实 + 13 条可审计规则库 + 人工澄清，实现 100% 高危拦截与 0 误阻止。",
-        "证据账本保底：CRoSS 输入冻结 + 遮挡保守保留，堵住异步串帧与跟踪丢失导致的安全漏洞。",
-        "双臂仿真验证：MuJoCo 4 大场景与 20 次实测证明 CRoSS-Dual 实现 20/20 完成、0/20 违规，提速 51.6%。"
+        "语义与规则解耦：17 条统一安全规则 + 多步原子预检 + 人工二次澄清，实现 100% 高危拦截与 0 误阻止。",
+        "真机级感知与隔离：Franka Panda 7-DOF + 双 RGB-D 12 万点无真值定位（1.9 mm）+ ROS 2 三节点接入 CRoSS 遮挡悬停。",
+        "双臂与自演化闭环：CRoSS-Dual 20/20 零违规提速 51.6%（0.000 mm 误差）、Mini-Safe-RAX 95% 封存、CFMs 100/100 零死锁。"
     ], size=15, color=RGBColor(0xE2, 0xE8, 0xF0), space_after=14)
     _add_text(s12, 0.9, 6.05, 11.5, 0.7, "感谢各位老师聆听！请各位老师批评指正（Q & A）", size=22, bold=True, color=RGBColor(0x60, 0xA5, 0xFA))
 

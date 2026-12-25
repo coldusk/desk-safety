@@ -23,6 +23,19 @@ from typing import Any
 ROOT = Path(__file__).resolve().parent
 ROS2_WS = ROOT / "ros2_ws"
 
+
+def _detect_ros_setup() -> str:
+    """自动探测当前系统的 ROS 2 发行版（兼容 Jazzy / Humble）。"""
+    distro = os.environ.get("ROS_DISTRO", "").strip()
+    candidates = ([f"/opt/ros/{distro}/setup.bash"] if distro else []) + [
+        "/opt/ros/jazzy/setup.bash",
+        "/opt/ros/humble/setup.bash",
+    ]
+    for path in candidates:
+        if Path(path).is_file():
+            return path
+    return "/opt/ros/humble/setup.bash"
+
 SCENES = [
     {"id": "default_detour", "title": "经典绕行（含液水杯 + 笔记本 + 插线板）", "cmd": "把白色陶瓷水杯放到电脑左边"},
     {"id": "lidded_cup_clarify", "title": "带盖水杯二次澄清", "cmd": "把带盖水杯放到电脑左边"},
@@ -80,7 +93,7 @@ HTML_PAGE = r"""<!doctype html>
 <body>
 <header>
   <div>
-    <h1>Desk-Safety · ROS 2 Jazzy + RViz2 控制面板</h1>
+    <h1>Desk-Safety · ROS 2 (Jazzy/Humble) + RViz2 控制面板</h1>
     <div style="font-size:12px;color:#94a3b8;margin-top:2px;">一键切换场景 · 重新演示 · 调用人工确认服务 · 实时查看节点日志</div>
   </div>
   <div id="runPill" class="pill">未启动</div>
@@ -141,6 +154,10 @@ HTML_PAGE = r"""<!doctype html>
       <div class="btn-row">
         <button class="warn" onclick="callSrv('confirm_sharp', true)">✓ 确认仅抓刀柄</button>
         <button class="ghost" onclick="callSrv('rerun', null)">↻ 重新感知</button>
+      </div>
+      <div class="btn-row">
+        <button class="warn" onclick="callSrv('toggle_occlusion', true)">🟠 模拟遮挡 (CRoSS 悬停)</button>
+        <button class="ok" onclick="callSrv('toggle_occlusion', false)">🟢 解除遮挡 (复测恢复)</button>
       </div>
     </div>
   </section>
@@ -294,8 +311,9 @@ class ROS2Manager:
                 if cfg.get(fld):
                     env[k] = str(cfg[fld]).strip()
 
+            ros_setup = _detect_ros_setup()
             args = [
-                f"source /opt/ros/jazzy/setup.bash && source {ROS2_WS}/install/setup.bash && "
+                f"source {ros_setup} && source {ROS2_WS}/install/setup.bash && "
                 f"ros2 launch desk_safety_ros desk_safety.launch.py "
                 f"scene:={scene} use_vlm:={'true' if use_vlm else 'false'} use_rviz:={'true' if use_rviz else 'false'}"
             ]
@@ -332,11 +350,14 @@ class ROS2Manager:
             cmd = f"ros2 service call /desk_safety/confirm_liquid std_srvs/srv/SetBool \"{{data: {'true' if val else 'false'}}}\""
         elif name == "confirm_sharp":
             cmd = f"ros2 service call /desk_safety/confirm_sharp std_srvs/srv/SetBool \"{{data: {'true' if val else 'false'}}}\""
+        elif name == "toggle_occlusion":
+            cmd = f"ros2 service call /desk_safety/toggle_occlusion std_srvs/srv/SetBool \"{{data: {'true' if val else 'false'}}}\""
         elif name == "rerun":
             cmd = "ros2 service call /desk_safety/rerun std_srvs/srv/Trigger \"{}\""
         else:
             return {"ok": False, "error": f"未知服务：{name}"}
-        full = f"source /opt/ros/jazzy/setup.bash && source {ROS2_WS}/install/setup.bash && {cmd}"
+        ros_setup = _detect_ros_setup()
+        full = f"source {ros_setup} && source {ROS2_WS}/install/setup.bash && {cmd}"
         try:
             res = subprocess.run(["bash", "-c", full], capture_output=True, text=True, timeout=15)
             out = (res.stdout + res.stderr).strip()
@@ -416,7 +437,7 @@ class PanelHandler(BaseHTTPRequestHandler):
 
 def main(argv=None) -> int:
     parser = argparse.ArgumentParser(description="Desk-Safety ROS 2 控制面板")
-    parser.add_argument("--host", default="127.0.0.1")
+    parser.add_argument("--host", default="0.0.0.0")
     parser.add_argument("--port", type=int, default=8777)
     parser.add_argument("--no-browser", action="store_true")
     args = parser.parse_args(argv)
